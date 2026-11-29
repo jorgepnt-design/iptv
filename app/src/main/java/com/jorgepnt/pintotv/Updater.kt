@@ -84,11 +84,49 @@ object Updater {
                 try {
                     val dir = File(a.cacheDir, "updates").apply { mkdirs() }
                     val f = File(dir, "pintotv-update.apk")
-                    Http.open(info.url) { done, total ->
-                        a.runOnUiThread {
-                            dlg.setMessage(if (total > 0) "${mb(done)} von ${mb(total)}  ·  ${done * 100 / total} %" else mb(done))
+                    f.delete()
+                    // bricht die Verbindung mittendrin ab, automatisch an der Stelle weiterladen (bis zu 6 Versuche)
+                    var total = -1L
+                    var attempt = 0
+                    while (true) {
+                        val have = if (f.exists()) f.length() else 0L
+                        if (total > 0 && have >= total) break
+                        try {
+                            val c = java.net.URL(info.url).openConnection() as java.net.HttpURLConnection
+                            c.instanceFollowRedirects = true
+                            c.connectTimeout = 15000; c.readTimeout = 30000
+                            if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
+                            val code = c.responseCode
+                            val append = have > 0 && code == 206
+                            if (!append && f.exists()) f.delete()
+                            val start = if (append) have else 0L
+                            val len = c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+                            if (len > 0) total = start + len
+                            c.inputStream.use { inp ->
+                                java.io.FileOutputStream(f, append).use { out ->
+                                    val buf = ByteArray(64 * 1024)
+                                    var done = start
+                                    var last = 0L
+                                    while (true) {
+                                        val n = inp.read(buf); if (n < 0) break
+                                        out.write(buf, 0, n); done += n
+                                        val now = System.currentTimeMillis()
+                                        if (now - last > 300) {
+                                            last = now
+                                            val t = total; val d = done
+                                            a.runOnUiThread { dlg.setMessage(if (t > 0) "${mb(d)} von ${mb(t)}  ·  ${d * 100 / t} %" else mb(d)) }
+                                        }
+                                    }
+                                }
+                            }
+                            if (total <= 0 || f.length() >= total) break   // vollständig
+                        } catch (e: Exception) {
+                            if (++attempt >= 6) throw e
+                            a.runOnUiThread { dlg.setMessage("Verbindung unterbrochen – lade weiter … (Versuch ${attempt + 1})") }
+                            Thread.sleep(1500)
                         }
-                    }.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                    }
+                    if (total > 0 && f.length() != total) throw java.io.IOException("unvollständig")
                     f
                 } catch (e: Exception) { null }
             }
