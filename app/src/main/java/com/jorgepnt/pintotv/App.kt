@@ -75,8 +75,12 @@ class App : Application() {
                     android.app.ApplicationExitInfo.REASON_SIGNALED -> "Vom System beendet (Signal ${info.status})"
                     else -> return null // normales Beenden
                 }
+                // im Hintergrund beendet (App war nicht offen, z. B. Speicher für andere Apps freigemacht): kein Fehler, nicht melden
+                val fg = info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+                if (!fg && info.reason != android.app.ApplicationExitInfo.REASON_CRASH && info.reason != android.app.ApplicationExitInfo.REASON_CRASH_NATIVE &&
+                    info.reason != android.app.ApplicationExitInfo.REASON_ANR) return null
                 val time = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(info.timestamp))
-                var text = "$why\n$time · Speicher ${info.pss / 1024} MB (RSS ${info.rss / 1024} MB)\n${info.description ?: ""}"
+                var text = "$why · " + (if (fg) "App war im Vordergrund" else "App war im Hintergrund") + "\n$time · Speicher ${info.pss / 1024} MB (RSS ${info.rss / 1024} MB)\n${info.description ?: ""}"
                 try {
                     info.traceInputStream?.bufferedReader()?.use { r ->
                         val lines = r.readLines()
