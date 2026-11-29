@@ -30,23 +30,26 @@ class App : Application() {
                 main.post { tick.set(true) }
                 Thread.sleep(2000)
                 if (!tick.get()) {
-                    val now = System.currentTimeMillis()
-                    if (now - lastSaved > 20_000) {
-                        lastSaved = now
-                        try {
-                            val st = android.os.Looper.getMainLooper().thread.stackTrace
-                            val lines = st.map { it.toString() }
-                            val mine = lines.filter { it.contains("pintotv") }.take(8)
-                            val top = lines.take(10)
-                            // Hänger nur im Android-System (z. B. Bildschirm geht aus, Grafik stoppt) sind kein App-Fehler – nicht melden
-                            if (mine.isEmpty()) throw IllegalStateException("system")
-                            val txt = "${appVersion(this)} · Bedienung hing > 2 s\n" +
-                                (if (mine.isNotEmpty()) mine.joinToString("\n") + "\n—\n" else "") + top.joinToString("\n")
-                            java.io.File(filesDir, "hang.txt").writeText(txt)
-                        } catch (_: Throwable) { }
+                    // solange der Hauptablauf hängt, jede Sekunde nachsehen, wo er steckt
+                    var waited = 2000L
+                    var saved = false
+                    while (!tick.get()) {
+                        val now = System.currentTimeMillis()
+                        if (!saved && now - lastSaved > 20_000) {
+                            try {
+                                val lines = android.os.Looper.getMainLooper().thread.stackTrace.map { it.toString() }
+                                val mine = lines.filter { it.contains("pintotv") || it.contains("media3") }.take(10)
+                                // kurze Hänger nur im Android-System (Bildschirm aus, Grafik) nicht melden – lange schon
+                                if (mine.isNotEmpty() || waited >= 5000) {
+                                    val txt = "${appVersion(this)} · Bedienung hing > ${waited / 1000} s" + (if (mine.isEmpty()) " (im System)" else "") + "\n" +
+                                        (if (mine.isNotEmpty()) mine.joinToString("\n") + "\n—\n" else "") + lines.take(12).joinToString("\n")
+                                    java.io.File(filesDir, "hang.txt").writeText(txt)
+                                    saved = true; lastSaved = now
+                                }
+                            } catch (_: Throwable) { }
+                        }
+                        Thread.sleep(1000); waited += 1000
                     }
-                    // warten bis der Hauptablauf wieder reagiert
-                    while (!tick.get()) Thread.sleep(200)
                 }
                 Thread.sleep(500)
             }
@@ -85,6 +88,7 @@ class App : Application() {
                         var shownFor = ""
                         for (l in lines) {
                             if (l.startsWith("\"")) thread = l.substringBefore(" prio").take(40)
+                            if (thread.contains("Waechter")) continue   // unser eigener Wächter ist kein Fehler
                             val t = l.trim()
                             if (t.startsWith("at ") && (t.contains("pintotv") || t.contains("media3") || t.contains("exoplayer") ||
                                         t.contains("FileOutputStream") || t.contains("MediaCodec") || t.contains("Surface"))) {
@@ -93,10 +97,13 @@ class App : Application() {
                             }
                         }
                         // 3) Hauptablauf (Java-Teil)
-                        val main = lines.dropWhile { !it.startsWith("\"main\"") }.filter { it.trim().startsWith("at ") }.take(6).map { "  " + it.trim().take(90) }
-                        text = subject.joinToString("\n") + "\n" + text + "\n\n" +
-                            (if (interesting.isNotEmpty()) interesting.joinToString("\n") else "(keine PintoTV-/Player-Abläufe aktiv)") +
-                            "\n\nmain:\n" + main.joinToString("\n")
+                        // Hauptablauf zuerst – der hängt bei einem ANR; bis zur ersten PintoTV-Zeile (oder 10 Zeilen)
+                        val mainAll = lines.dropWhile { !it.startsWith("\"main\"") }.drop(1).takeWhile { !it.startsWith("\"") }
+                            .map { it.trim() }.filter { it.startsWith("at ") || it.startsWith("native:") || it.startsWith("- ") }
+                        val firstMine = mainAll.indexOfFirst { it.contains("pintotv") }
+                        val main = mainAll.take(if (firstMine in 0..14) firstMine + 3 else 10).map { "  " + it.removePrefix("at ").take(90) }
+                        text = subject.joinToString("\n") + "\n" + text + "\n\n▶ main (hing):\n" + main.joinToString("\n") + "\n\n" +
+                            (if (interesting.isNotEmpty()) interesting.joinToString("\n") else "(keine PintoTV-/Player-Abläufe aktiv)")
                     }
                 } catch (_: Throwable) { }
                 text.trim()
