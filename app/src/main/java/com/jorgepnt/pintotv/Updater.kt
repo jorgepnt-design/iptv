@@ -44,20 +44,33 @@ object Updater {
     }
 
     /** quiet = beim Start: nur melden, wenn es etwas Neues gibt */
+    /** nur ein Update-Fenster bzw. ein Download gleichzeitig (sonst überschreiben sich zwei Downloads gegenseitig) */
+    @Volatile private var offering = false
+    @Volatile private var busy = false
+    /** eigener Ablauf für den Download – läuft weiter, auch wenn der Bildschirm wechselt */
+    private val dlScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
     fun check(a: Activity, scope: CoroutineScope, quiet: Boolean) {
+        if (busy) { if (!quiet) toast(a, "Update wird bereits geladen …"); return }
+        if (offering) { if (!quiet) toast(a, "Das Update-Fenster ist schon offen"); return }
         scope.launch {
             val info = withContext(Dispatchers.IO) { latest() }
             if (a.isFinishing) return@launch
             if (info == null) { if (!quiet) toast(a, "Update-Server nicht erreichbar"); return@launch }
             if (info.code <= currentCode(a)) { if (!quiet) toast(a, "PintoTV ist aktuell (${appVersion(a)})"); return@launch }
+            if (offering || busy) return@launch
+            offering = true
             AlertDialog.Builder(a)
+                .setOnDismissListener { offering = false }
                 .setTitle("Update verfügbar: PintoTV v${info.name}")
                 .setMessage("Installiert: ${appVersion(a)}\n\n${info.notes}".trim())
                 .setPositiveButton("Jetzt installieren") { _, _ ->
                     // direkt vor dem Laden nochmal nachsehen – es könnte schon eine noch neuere Version geben
-                    scope.launch {
+                    if (busy) return@setPositiveButton
+                    busy = true
+                    dlScope.launch {
                         val newest = withContext(Dispatchers.IO) { latest() }?.takeIf { it.code > info.code } ?: info
-                        if (!a.isFinishing) download(a, scope, newest)
+                        if (!a.isFinishing) download(a, dlScope, newest) else busy = false
                     }
                 }
                 .setNegativeButton("Später", null)
@@ -75,6 +88,7 @@ object Updater {
                     catch (e: Exception) { toast(a, "Bitte in den Einstellungen bei PintoTV „Unbekannte Apps installieren“ erlauben") }
                 }
                 .setNegativeButton("Abbrechen", null).show()
+            busy = false
             return
         }
         val dlg = AlertDialog.Builder(a).setTitle("Update wird geladen").setMessage("Starte …").setCancelable(false).create()
@@ -83,7 +97,8 @@ object Updater {
             val file = withContext(Dispatchers.IO) {
                 try {
                     val dir = File(a.cacheDir, "updates").apply { mkdirs() }
-                    val f = File(dir, "pintotv-update.apk")
+                    dir.listFiles()?.filter { !it.name.endsWith("-${info.code}.apk") }?.forEach { it.delete() }
+                    val f = File(dir, "pintotv-update-${info.code}.apk")
                     f.delete()
                     // bricht die Verbindung mittendrin ab, automatisch an der Stelle weiterladen (bis zu 6 Versuche)
                     var total = -1L
@@ -130,7 +145,8 @@ object Updater {
                     f
                 } catch (e: Exception) { null }
             }
-            dlg.dismiss()
+            try { dlg.dismiss() } catch (_: Exception) { }
+            busy = false
             if (file == null || file.length() < 100_000) { toast(a, "Download fehlgeschlagen"); return@launch }
             val uri = FileProvider.getUriForFile(a, "${a.packageName}.updates", file)
             val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
