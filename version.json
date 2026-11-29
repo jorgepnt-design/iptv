@@ -1,6 +1,6 @@
 {
-  "versionCode": 104,
-  "versionName": "2.92",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/f988c10a786e4538dca13aa4b5c033dd57428576/pintotv.apk",
-  "notes": "• Favoriten: Gibt es einen Sendernamen mehrfach (z. B. „DAZN 1 FHD“ in mehreren Gruppen), erscheint jetzt genau der Sender, den du gewählt hast – nicht mehr irgendeiner mit gleichem Namen aus einer anderen (ausgeblendeten) Gruppe"
+  "versionCode": 105,
+  "versionName": "2.93",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/a09c4f92f0e75dfe076b15929cf6dd344c9dcfb4/pintotv.apk",
+  "notes": "• Absturzbericht (ANR) zeigt jetzt zuerst, wo die App hing – damit der Fehler gefunden werden kann\n• Längere Hänger werden genauer erfasst"
 }
