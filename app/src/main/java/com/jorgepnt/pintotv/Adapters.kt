@@ -83,6 +83,8 @@ class ChannelAdapter(
         }
     var playingUrl: String? = null
     var favorites: Set<String> = emptySet()
+    /** Anfangsbuchstaben je Sendername nur einmal berechnen */
+    private val initialsCache = HashMap<String, String>()
     /** Sender, der gerade verschoben wird (Favoritenliste ordnen) */
     var moving: String? = null
 
@@ -100,7 +102,9 @@ class ChannelAdapter(
             else -> c.name
         }
         // Logo im einheitlichen Kästchen; ohne Logo die Anfangsbuchstaben
-        h.initials.text = c.name.split(' ', '-', '_').filter { w -> w.isNotBlank() && w.first().isLetterOrDigit() }.take(2).joinToString("") { w -> w.take(1).uppercase() }
+        h.initials.text = initialsCache.getOrPut(c.name) {
+            c.name.split(' ', '-', '_').filter { w -> w.isNotBlank() && w.first().isLetterOrDigit() }.take(2).joinToString("") { w -> w.take(1).uppercase() }
+        }
         h.initials.visibility = View.VISIBLE
         h.logo.setImageDrawable(null)
         h.itemView.scaleX = if (h.itemView.isFocused) 1.025f else 1f; h.itemView.scaleY = h.itemView.scaleX

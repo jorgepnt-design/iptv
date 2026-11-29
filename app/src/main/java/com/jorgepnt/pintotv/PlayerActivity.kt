@@ -788,6 +788,9 @@ class PlayerActivity : Activity() {
             onLongClick = { c -> channelOptions(c) }
         )
         channelList.layoutManager = LinearLayoutManager(this)
+        // große Listen (über 10 000 Sender): keine Änderungs-Animation, feste Größe – sonst ruckelt/hängt es
+        (channelList.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
+        channelList.setHasFixedSize(true)
         channelList.adapter = channelAdapter
         channelList.itemAnimator = null
     }
