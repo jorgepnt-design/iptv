@@ -1,6 +1,6 @@
 {
-  "versionCode": 105,
-  "versionName": "2.93",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/a09c4f92f0e75dfe076b15929cf6dd344c9dcfb4/pintotv.apk",
-  "notes": "• Absturzbericht (ANR) zeigt jetzt zuerst, wo die App hing – damit der Fehler gefunden werden kann\n• Längere Hänger werden genauer erfasst"
+  "versionCode": 106,
+  "versionName": "2.94",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/3132daab72187bd29e3180c27d324821d8f32109/pintotv.apk",
+  "notes": "• Keine Absturzmeldung mehr, wenn Android die App im Hintergrund beendet (z. B. um Speicher für andere Apps freizumachen) – das ist kein Fehler\n• Im Bericht steht jetzt, ob die App gerade offen war"
 }
