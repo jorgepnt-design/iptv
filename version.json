@@ -1,6 +1,6 @@
 {
-  "versionCode": 109,
-  "versionName": "2.97",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/7c11b7ab809e58208c472cf92b384e04bd8edb02/pintotv.apk",
-  "notes": "• Update: Es läuft immer nur ein Download – vorher konnten sich das automatische Update-Fenster beim Start und „Nach Updates suchen“ gegenseitig abbrechen\n• Der Download läuft weiter, auch wenn sich der Bildschirm ändert"
+  "versionCode": 110,
+  "versionName": "2.98",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/013b92fef9366034ca70fa7e5f546399b9dd8763/pintotv.apk",
+  "notes": "• Update: Verschwindet das Download-Fenster, lädt das Update trotzdem fertig und die Installation startet von selbst\n• Es läuft immer nur ein Update-Download gleichzeitig"
 }
