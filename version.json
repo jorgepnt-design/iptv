@@ -1,6 +1,6 @@
 {
-  "versionCode": 107,
-  "versionName": "2.95",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/6b20f34d28c4f6184cd9ee7de4e3ec40c3f6cb05/pintotv.apk",
-  "notes": "• Update-Download bricht nicht mehr ab: Reißt die Verbindung, lädt er automatisch an der Stelle weiter\n• Installiert wird erst, wenn die Datei vollständig ist"
+  "versionCode": 108,
+  "versionName": "2.96",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/651762a03b5dccd760ce4e499ef450bb90959703/pintotv.apk",
+  "notes": "• Senderliste reagiert schneller, auch bei sehr großen Playlists – behebt „Bedienung hing“ beim Blättern\n• Update-Download setzt nach Abbruch automatisch fort (aus 2.95)"
 }
