@@ -129,7 +129,7 @@ object Updater {
                                         if (now - last > 300) {
                                             last = now
                                             val t = total; val d = done
-                                            a.runOnUiThread { dlg.setMessage(if (t > 0) "${mb(d)} von ${mb(t)}  ·  ${d * 100 / t} %" else mb(d)) }
+                                            a.runOnUiThread { if (!a.isFinishing) try { dlg.setMessage(if (t > 0) "${mb(d)} von ${mb(t)}  ·  ${d * 100 / t} %" else mb(d)) } catch (_: Exception) { } }
                                         }
                                     }
                                 }
@@ -137,7 +137,7 @@ object Updater {
                             if (total <= 0 || f.length() >= total) break   // vollständig
                         } catch (e: Exception) {
                             if (++attempt >= 6) throw e
-                            a.runOnUiThread { dlg.setMessage("Verbindung unterbrochen – lade weiter … (Versuch ${attempt + 1})") }
+                            a.runOnUiThread { if (!a.isFinishing) try { dlg.setMessage("Verbindung unterbrochen – lade weiter … (Versuch ${attempt + 1})") } catch (_: Exception) { } }
                             Thread.sleep(1500)
                         }
                     }
@@ -147,11 +147,13 @@ object Updater {
             }
             try { dlg.dismiss() } catch (_: Exception) { }
             busy = false
-            if (file == null || file.length() < 100_000) { toast(a, "Download fehlgeschlagen"); return@launch }
-            val uri = FileProvider.getUriForFile(a, "${a.packageName}.updates", file)
+            // über die App selbst starten – klappt auch, wenn der Bildschirm inzwischen gewechselt hat
+            val app = a.applicationContext
+            if (file == null || file.length() < 100_000) { Toast.makeText(app, "Download fehlgeschlagen – bitte nochmal versuchen", Toast.LENGTH_LONG).show(); return@launch }
+            val uri = FileProvider.getUriForFile(app, "${app.packageName}.updates", file)
             val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-            try { a.startActivity(i) } catch (e: Exception) { toast(a, "Installation konnte nicht gestartet werden: ${e.message}") }
+            try { app.startActivity(i) } catch (e: Exception) { Toast.makeText(app, "Installation konnte nicht gestartet werden: ${e.message}", Toast.LENGTH_LONG).show() }
         }
     }
 
