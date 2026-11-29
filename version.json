@@ -1,6 +1,6 @@
 {
-  "versionCode": 106,
-  "versionName": "2.94",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/3132daab72187bd29e3180c27d324821d8f32109/pintotv.apk",
-  "notes": "• Keine Absturzmeldung mehr, wenn Android die App im Hintergrund beendet (z. B. um Speicher für andere Apps freizumachen) – das ist kein Fehler\n• Im Bericht steht jetzt, ob die App gerade offen war"
+  "versionCode": 107,
+  "versionName": "2.95",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/6b20f34d28c4f6184cd9ee7de4e3ec40c3f6cb05/pintotv.apk",
+  "notes": "• Update-Download bricht nicht mehr ab: Reißt die Verbindung, lädt er automatisch an der Stelle weiter\n• Installiert wird erst, wenn die Datei vollständig ist"
 }
