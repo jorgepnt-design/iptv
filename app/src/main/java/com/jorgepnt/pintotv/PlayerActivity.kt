@@ -169,9 +169,27 @@ class PlayerActivity : Activity() {
         }
     }
 
+    private var stoppedForBackground = false
+
+    override fun onResume() {
+        super.onResume()
+        if (stoppedForBackground) { stoppedForBackground = false; current?.let { startStream(it) } }
+    }
+
+    /** Bild schon beim Verlassen anhalten (nicht erst in onStop) – sonst kann Android beim Wegschalten
+     *  hängen bleiben, weil die Grafik noch auf das laufende Video wartet („bg anr“) */
+    override fun onPause() {
+        super.onPause()
+        if (isInMultiWindowMode) return
+        if (tsMode) exitTimeshift(restart = false)
+        if (Recorder.active) stopRecording()
+        player.stop()
+        stoppedForBackground = true
+    }
+
     override fun onStart() {
         super.onStart()
-        current?.let { startStream(it) }
+        if (!stoppedForBackground && player.playbackState == androidx.media3.common.Player.STATE_IDLE) current?.let { startStream(it) }
     }
 
     override fun onStop() {

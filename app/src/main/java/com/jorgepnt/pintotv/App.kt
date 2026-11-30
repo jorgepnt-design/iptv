@@ -79,6 +79,8 @@ class App : Application() {
                 val fg = info.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
                 if (!fg && info.reason != android.app.ApplicationExitInfo.REASON_CRASH && info.reason != android.app.ApplicationExitInfo.REASON_CRASH_NATIVE &&
                     info.reason != android.app.ApplicationExitInfo.REASON_ANR) return null
+                // Hänger im Hintergrund (App war nicht zu sehen, „bg anr“): hat niemand bemerkt – nicht melden
+                if (info.reason == android.app.ApplicationExitInfo.REASON_ANR && (!fg || (info.description ?: "").contains("bg anr"))) return null
                 val time = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(info.timestamp))
                 var text = "$why · " + (if (fg) "App war im Vordergrund" else "App war im Hintergrund") + "\n$time · Speicher ${info.pss / 1024} MB (RSS ${info.rss / 1024} MB)\n${info.description ?: ""}"
                 try {
