@@ -1,6 +1,6 @@
 {
-  "versionCode": 110,
-  "versionName": "2.98",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/013b92fef9366034ca70fa7e5f546399b9dd8763/pintotv.apk",
-  "notes": "• Update: Verschwindet das Download-Fenster, lädt das Update trotzdem fertig und die Installation startet von selbst\n• Es läuft immer nur ein Update-Download gleichzeitig"
+  "versionCode": 111,
+  "versionName": "2.99",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/3e6ad296ab08860fe89a2022879cdb02af793073/pintotv.apk",
+  "notes": "• Beim Verlassen der App (Home-Taste, andere App) wird das Bild sofort angehalten – verhindert Hänger beim Wegschalten\n• Hänger, die nur im Hintergrund passieren, werden nicht mehr als Absturz gemeldet"
 }
