@@ -1,6 +1,6 @@
 {
-  "versionCode": 115,
-  "versionName": "3.03",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/bbf783e2337d48c5b6baa3ffd9649934fdca3c8a/pintotv.apk",
-  "notes": "• Neues Logo in den Farben Portugals (Grün-Rot)\n• Neues App-Symbol und Banner auf dem Startbildschirm"
+  "versionCode": 116,
+  "versionName": "3.04",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/8080a56086820f6ddb0984c35b9de1fa130c292c/pintotv.apk",
+  "notes": "• Pause, Aufnahme und Ton direkt in der Info-Leiste: ▶ drücken, mit ◀ ▶ wählen, OK"
 }
