@@ -755,7 +755,7 @@ class PlayerActivity : Activity() {
             m == "Beenden" -> R.drawable.ic_m_power
             else -> 0
         }
-        TextItem(plain(m), icon = ic)
+        TextItem(plain(m), icon = ic, header = if (m.startsWith("Sortierung")) "EINSTELLUNGEN" else null)
     }
 
     private fun initLists() {
@@ -943,14 +943,14 @@ class PlayerActivity : Activity() {
         }
         fun btn(t: String, click: () -> Unit) = TextView(this).apply {
             text = t; textSize = 14f; gravity = android.view.Gravity.CENTER
-            setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.text))
+            setTextColor(androidx.core.content.ContextCompat.getColorStateList(this@PlayerActivity, R.color.row_text))
             background = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.button_bg)
             isFocusable = true; isClickable = true
             setPadding((12 * dp).toInt(), (8 * dp).toInt(), (12 * dp).toInt(), (8 * dp).toInt())
             setOnClickListener { click() }
         }
         val dlg = android.app.Dialog(this)
-        val info = small(label(), 20f, R.color.text).apply { setTypeface(null, android.graphics.Typeface.BOLD) }
+        val info = small(label(), 20f, R.color.text).apply { setTypeface(typeface, android.graphics.Typeface.BOLD) }
         fun set(v: Long) { ms = v.coerceIn(-3000, 3000); AudioSync.offsetUs = ms * 1000; info.text = label() }
         fun row(vararg v: View) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1872,7 +1872,7 @@ class PlayerActivity : Activity() {
             text = cur?.title ?: "Keine Programminformationen"
             textSize = if (cur != null) 22f else 15f
             setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, if (cur != null) R.color.text else R.color.text3))
-            setTypeface(null, if (cur != null) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            setTypeface(typeface, if (cur != null) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         findViewById<TextView>(R.id.detailTime).text = cur?.let { Fmt.range(it) } ?: Countries.pretty(c.group)
         findViewById<TextView>(R.id.detailAudio).apply {

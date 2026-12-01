@@ -107,7 +107,7 @@ class ChannelAdapter(
         }
         h.initials.visibility = View.VISIBLE
         h.logo.setImageDrawable(null)
-        h.itemView.scaleX = if (h.itemView.isFocused) 1.025f else 1f; h.itemView.scaleY = h.itemView.scaleX
+        h.itemView.scaleX = if (h.itemView.isFocused) 1.035f else 1f; h.itemView.scaleY = h.itemView.scaleX
         if (!c.logo.isNullOrBlank()) h.logo.load(c.logo) {
             crossfade(false); size(160, 100)
             listener(onSuccess = { _, _ -> h.initials.visibility = View.INVISIBLE })
@@ -135,11 +135,13 @@ class ChannelAdapter(
 
 /** markierte Zeile hebt sich leicht ab */
 object Focus {
+    private val EASE = android.view.animation.DecelerateInterpolator(1.6f)
     fun pop(v: View?, focused: Boolean) {
         v ?: return
         v.animate().cancel()
-        v.animate().scaleX(if (focused) 1.025f else 1f).scaleY(if (focused) 1.025f else 1f).setDuration(120).start()
-        v.elevation = if (focused) 6f else 0f
+        val sc = if (focused) 1.035f else 1f
+        v.animate().scaleX(sc).scaleY(sc).setDuration(160).setInterpolator(EASE).start()
+        v.elevation = if (focused) 10f else 0f
     }
 }
 

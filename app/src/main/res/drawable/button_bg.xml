@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true"><shape><solid android:color="@color/accentDark" /><corners android:radius="12dp" /></shape></item>
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="120" android:enterFadeDuration="120">
+    <item android:state_focused="true"><shape><solid android:color="@color/focus" /><corners android:radius="12dp" /></shape></item>
     <item><shape><solid android:color="@color/surface2" /><corners android:radius="12dp" /></shape></item>
 </selector>

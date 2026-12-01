@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auswahl in Dialog-Listen: dunkle Fläche mit blauem Rand, weiße Schrift bleibt lesbar -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape><solid android:color="#2A2F3A" /><stroke android:width="2dp" android:color="@color/accent" /><corners android:radius="10dp" /></shape>
+    </item>
+    <item android:state_pressed="true">
+        <shape><solid android:color="#2A2F3A" /><corners android:radius="10dp" /></shape>
+    </item>
+    <item><shape><solid android:color="#00000000" /><corners android:radius="10dp" /></shape></item>
+</selector>

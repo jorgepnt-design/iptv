@@ -149,4 +149,12 @@ class VodTest {
         org.junit.Assert.assertEquals("?", Countries.code("The Yeti"))
         org.junit.Assert.assertEquals("DE", Countries.code("DE: KINO HIGHLIGHTS 2026"))
     }
+
+    @Test fun epgEntities() {
+        assertEquals("Let's go Ballin'", Txt.unescape("Let&#039;s go Ballin&#039;"))
+        assertEquals("Tom & Jerry", Txt.unescape("Tom &amp;amp; Jerry"))
+        assertEquals("\"Tatort\" – Café", Txt.unescape("&quot;Tatort&quot; &#x2013; Caf&#233;"))
+        assertEquals("A & B ohne Entity", Txt.unescape("A & B ohne Entity"))
+        assertEquals("kaputt &#xZZ;", Txt.unescape("kaputt &#xZZ;"))
+    }
 }

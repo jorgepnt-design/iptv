@@ -58,6 +58,7 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:lines="2"
-        android:textColor="@color/text"
+        android:textColor="@color/row_text"
+        android:duplicateParentState="true"
         android:textSize="13sp" />
 </LinearLayout>

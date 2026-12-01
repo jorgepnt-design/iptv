@@ -44,7 +44,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="11dp"
             android:text="🔍  Suchen"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
 
         <TextView
@@ -56,7 +56,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="11dp"
             android:text="⚙  Kategorien / Länder"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:paddingHorizontal="14dp"
             android:paddingVertical="11dp"
             android:text="⇅  Sortieren &amp; Filtern"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
 
         <androidx.recyclerview.widget.RecyclerView

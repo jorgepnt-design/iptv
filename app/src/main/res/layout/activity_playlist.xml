@@ -51,7 +51,7 @@
             android:paddingHorizontal="24dp"
             android:text="+ Xtream-Codes"
             android:textAllCaps="false"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
 
         <Button
@@ -63,7 +63,7 @@
             android:paddingHorizontal="24dp"
             android:text="+ M3U-Playlist"
             android:textAllCaps="false"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
     </LinearLayout>
 
@@ -81,7 +81,7 @@
             android:paddingHorizontal="24dp"
             android:text="✎ Bearbeiten"
             android:textAllCaps="false"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
 
         <Button
@@ -93,7 +93,7 @@
             android:paddingHorizontal="24dp"
             android:text="✕ Löschen"
             android:textAllCaps="false"
-            android:textColor="#FF8A8A"
+            android:textColor="@color/row_danger"
             android:textSize="17sp" />
 
         <Button
@@ -105,7 +105,7 @@
             android:paddingHorizontal="24dp"
             android:text="⇄ Übertragen"
             android:textAllCaps="false"
-            android:textColor="@color/text"
+            android:textColor="@color/row_text"
             android:textSize="17sp" />
     </LinearLayout>
 
@@ -170,6 +170,6 @@
             android:gravity="center"
             android:text="Handy und Fernseher im selben WLAN"
             android:textColor="@color/text3"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 </LinearLayout>

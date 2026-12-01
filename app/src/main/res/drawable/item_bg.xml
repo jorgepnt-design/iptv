@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="120" android:enterFadeDuration="120">
     <item android:state_focused="true">
-        <shape><solid android:color="@color/accentDark" /><stroke android:width="2dp" android:color="#9DC0FF" /><corners android:radius="10dp" /></shape>
+        <shape><solid android:color="@color/focus" /><corners android:radius="12dp" /></shape>
     </item>
     <item android:state_pressed="true">
-        <shape><solid android:color="@color/accentDark" /><corners android:radius="10dp" /></shape>
+        <shape><solid android:color="@color/focus" /><corners android:radius="12dp" /></shape>
     </item>
     <item android:state_activated="true">
-        <shape><solid android:color="@color/surface2" /><corners android:radius="10dp" /></shape>
+        <layer-list>
+            <item><shape><solid android:color="@color/active" /><corners android:radius="12dp" /></shape></item>
+            <item android:gravity="start|center_vertical" android:width="4dp" android:height="24dp" android:start="2dp">
+                <shape><solid android:color="@color/accent" /><corners android:radius="2dp" /></shape>
+            </item>
+        </layer-list>
     </item>
-    <item><shape><solid android:color="#00000000" /><corners android:radius="10dp" /></shape></item>
+    <item><shape><solid android:color="#00000000" /><corners android:radius="12dp" /></shape></item>
 </selector>

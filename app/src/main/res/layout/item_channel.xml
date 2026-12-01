@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="62dp"
+    android:layout_height="66dp"
     android:layout_marginVertical="1dp"
     android:background="@drawable/item_bg"
     android:focusable="true"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="10dp">
+    android:paddingHorizontal="12dp">
 
     <TextView
         android:id="@+id/number"
         android:layout_width="44dp"
         android:layout_height="wrap_content"
-        android:textColor="@color/text2"
+        android:duplicateParentState="true"
+        android:textColor="@color/row_text2"
         android:textSize="15sp" />
 
     <FrameLayout
-        android:layout_width="68dp"
-        android:layout_height="44dp"
+        android:layout_width="76dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="12dp"
         android:background="@drawable/logo_tile"
         android:padding="5dp">
@@ -44,6 +45,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:duplicateParentState="true"
         android:orientation="vertical">
 
         <TextView
@@ -52,7 +54,8 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="@color/text"
+            android:duplicateParentState="true"
+            android:textColor="@color/row_text"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -62,8 +65,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/text2"
-            android:textSize="14sp" />
+            android:duplicateParentState="true"
+            android:textColor="@color/row_text2"
+            android:textSize="15sp" />
 
         <ProgressBar
             android:id="@+id/progress"

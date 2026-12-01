@@ -32,7 +32,7 @@ object Dialogs {
             val row = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, (12 * d).toInt(), 0, 0) }
             fun btn(t: String) = Button(a).apply {
                 text = t; isAllCaps = false; textSize = 14f; maxLines = 1
-                setTextColor(Color.WHITE)
+                setTextColor(androidx.core.content.ContextCompat.getColorStateList(a, R.color.row_text))
                 setBackgroundResource(R.drawable.button_bg)
                 setPadding((12 * d).toInt(), 0, (12 * d).toInt(), 0)
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (10 * d).toInt() }

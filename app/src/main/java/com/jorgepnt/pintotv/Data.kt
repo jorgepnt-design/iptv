@@ -25,6 +25,28 @@ data class Channel(
 
 data class Program(val start: Long, val stop: Long, val title: String, val desc: String)
 
+/** Doppelt maskierte HTML-Zeichen aus EPG-Quellen auflösen („Let&#039;s“ → „Let's“) */
+object Txt {
+    private val ENT = Regex("&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|amp|quot|apos|lt|gt|nbsp);")
+    fun unescape(s: String): String {
+        if (s.indexOf('&') < 0) return s
+        var out = s
+        repeat(2) { // auch „&amp;#039;“
+            if (out.indexOf('&') < 0) return out
+            out = ENT.replace(out) { m ->
+                val e = m.groupValues[1]
+                when {
+                    e.startsWith("#x") || e.startsWith("#X") -> e.substring(2).toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value
+                    e.startsWith("#") -> e.substring(1).toIntOrNull()?.takeIf { it in 1..0x10FFFF }?.let { String(Character.toChars(it)) } ?: m.value
+                    e == "amp" -> "&"; e == "quot" -> "\""; e == "apos" -> "'"; e == "lt" -> "<"; e == "gt" -> ">"; e == "nbsp" -> " "
+                    else -> m.value
+                }
+            }
+        }
+        return out
+    }
+}
+
 data class Playlist(
     val id: String,
     val name: String,
@@ -727,7 +749,7 @@ object XmlTv {
                     when (xp.name) {
                         "channel" -> curKeys = null
                         "programme" -> {
-                            pKeys?.forEach { k -> out.getOrPut(k) { ArrayList() }.add(Program(pStart, pStop, title, desc)) }
+                            pKeys?.forEach { k -> out.getOrPut(k) { ArrayList() }.add(Program(pStart, pStop, Txt.unescape(title), Txt.unescape(desc))) }
                             pKeys = null
                         }
                     }
@@ -995,7 +1017,7 @@ object Repo {
             val m = HashMap<String, List<Program>>(n * 2)
             repeat(n) {
                 val k = i.readUTF(); val c = i.readInt()
-                m[k] = List(c) { Program(i.readLong(), i.readLong(), i.readUTF(), i.readUTF()) }
+                m[k] = List(c) { Program(i.readLong(), i.readLong(), Txt.unescape(i.readUTF()), Txt.unescape(i.readUTF())) }
             }
             return m
         }

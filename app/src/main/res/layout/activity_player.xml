@@ -77,7 +77,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:textColor="#66FFFFFF"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <TextView
@@ -100,7 +100,7 @@
         android:layout_gravity="bottom|start"
         android:layout_margin="16dp"
         android:textColor="@color/text3"
-        android:textSize="13sp"
+        android:textSize="14sp"
         android:visibility="gone" />
 
     <TextView
@@ -152,7 +152,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text"
-            android:textSize="11sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <ProgressBar
@@ -170,7 +170,7 @@
             android:layout_height="wrap_content"
             android:text="⏯ Pause/Weiter  ·  ◀ 10 s zurück  ·  ▶ 30 s vor  ·  Zurück = Live"
             android:textColor="@color/text3"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Info-Leiste unten beim Umschalten -->
@@ -214,7 +214,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:textColor="@color/accent"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -247,7 +247,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:textColor="@color/text2"
-                    android:textSize="10sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <TextView
@@ -257,7 +257,7 @@
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:textColor="@color/text3"
-                android:textSize="11sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/bannerNow"
@@ -267,7 +267,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text"
-                android:textSize="13sp" />
+                android:textSize="16sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -291,7 +291,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:textColor="@color/text2"
-                    android:textSize="11sp" />
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <TextView
@@ -301,7 +301,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/text3"
-                android:textSize="12sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -325,7 +325,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/text3"
-                android:textSize="11sp" />
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -409,7 +409,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:textColor="@color/text3"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/clock"
@@ -478,7 +478,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="3dp"
                 android:textColor="@color/text"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <TextView
@@ -507,7 +507,7 @@
                 android:layout_height="wrap_content"
                 android:text="OK: Vorschau · nochmal OK: Vollbild · OK lang: Favoriten / Multi-View · ← Menü"
                 android:textColor="@color/text3"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

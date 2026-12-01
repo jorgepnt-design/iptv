@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0E1014</color>
-    <color name="surface">#181B22</color>
-    <color name="surface2">#222630</color>
+    <!-- v3.00 „Premium-Kino“: fast schwarz, Weiß als Fokus, Blau nur für Details -->
+    <color name="bg">#0A0B0E</color>
+    <color name="surface">#121419</color>
+    <color name="surface2">#1C1F26</color>
     <color name="accent">#4C8DFF</color>
     <color name="accentDark">#2F6FED</color>
-    <color name="text">#F2F4F8</color>
-    <color name="text2">#C2C8D4</color>
-    <color name="text3">#8C94A3</color>
+    <color name="text">#F5F6F8</color>
+    <color name="text2">#B4BAC6</color>
+    <color name="text3">#8A909C</color>
     <color name="live">#FF5252</color>
+    <!-- Fokus: helle Fläche, dunkle Schrift -->
+    <color name="focus">#F5F6F8</color>
+    <color name="onFocus">#0A0B0E</color>
+    <color name="onFocus2">#3B404B</color>
+    <color name="active">#1E222A</color>
 </resources>
