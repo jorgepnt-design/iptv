@@ -1,6 +1,6 @@
 {
-  "versionCode": 118,
-  "versionName": "3.06",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/2a9cb83704d641808ff05949b83e9818ad800bab/pintotv.apk",
-  "notes": "• Info-Leiste flacher: Pause, Aufnehmen und Ton kleiner neben „Danach“"
+  "versionCode": 119,
+  "versionName": "3.07",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/beae374621bf60f09831d9a40aaeef6f4405b45f/pintotv.apk",
+  "notes": "• Info-Leiste breiter, „Danach“ wieder komplett lesbar\n• Pause, Aufnehmen und Ton rechts unten"
 }
