@@ -2063,11 +2063,52 @@ class PlayerActivity : Activity() {
         findViewById<TextView>(R.id.bannerClock).text = Fmt.time(now)
         findViewById<TextView>(R.id.bannerDate).text = Fmt.day(now)
         banner.visibility = View.VISIBLE
+        bannerSel = -1
+        updateBannerActions()
         ui.removeCallbacks(hideBannerTask)
-        ui.postDelayed(hideBannerTask, 2500)
+        ui.postDelayed(hideBannerTask, 4000)
     }
 
-    private fun hideBanner() { banner.visibility = View.GONE }
+    private fun hideBanner() { banner.visibility = View.GONE; bannerSel = -1 }
+
+    // ---------- Aktionen in der Info-Leiste: Pause / Aufnahme / Ton ----------
+    /** gewählte Aktion in der Info-Leiste (-1 = keine) */
+    private var bannerSel = -1
+    private val bannerChips get() = listOf(R.id.bannerPause, R.id.bannerRec, R.id.bannerSync).map { findViewById<TextView>(it) }
+
+    private fun updateBannerActions() {
+        val c = current
+        findViewById<TextView>(R.id.bannerPause).text = if (tsMode) "▶ Live" else "⏸ Pause"
+        findViewById<TextView>(R.id.bannerRec).text =
+            if (Recorder.active && (c == null || Recorder.channelUrl == c.url)) "■ Aufnahme stoppen" else "● Aufnehmen"
+        bannerChips.forEachIndexed { i, v -> v.isSelected = i == bannerSel }
+        findViewById<TextView>(R.id.bannerActHint).text = if (bannerSel < 0) "▶ Aktionen" else "◀ ▶ wählen · OK"
+        ui.removeCallbacks(hideBannerTask)
+        ui.postDelayed(hideBannerTask, if (bannerSel < 0) 4000L else 8000L)
+    }
+
+    /** Tasten, solange die Info-Leiste mit gewählter Aktion offen ist; true = verbraucht */
+    private fun bannerKey(code: Int): Boolean {
+        if (banner.visibility != View.VISIBLE || bannerSel < 0) return false
+        when (code) {
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { bannerSel = (bannerSel + 1).coerceAtMost(2); updateBannerActions(); return true }
+            KeyEvent.KEYCODE_DPAD_LEFT -> { bannerSel -= 1; updateBannerActions(); return true }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                val sel = bannerSel
+                swallowCenter = true // das Loslassen von OK nicht weiterreichen
+                hideBanner()
+                when (sel) {
+                    0 -> if (tsMode) { exitTimeshift(restart = true); toast("Live") } else togglePause()
+                    1 -> if (Recorder.active) stopRecording() else startRecording()
+                    2 -> audioSyncDialog()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_BACK -> { hideBanner(); return true }
+        }
+        return false
+    }
+
 
     // ---------- Status ----------
 
@@ -2163,6 +2204,7 @@ class PlayerActivity : Activity() {
             return super.dispatchKeyEvent(e)
         }
 
+        if (e.action == KeyEvent.ACTION_DOWN && bannerKey(code)) return true
         if (tsMode) when (code) {
             KeyEvent.KEYCODE_DPAD_LEFT -> { tsSeek(-10_000L * (if (e.repeatCount > 5) 6 else 1)); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { tsSeek(30_000L * (if (e.repeatCount > 5) 4 else 1)); return true }
@@ -2176,8 +2218,8 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_CHANNEL_DOWN -> { zap(-1); return true }
             KeyEvent.KEYCODE_DPAD_LEFT -> { showOverlay("groups"); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                // Info-Leiste sichtbar → nochmal rechts öffnet die Ton-Synchronisierung
-                if (e.repeatCount == 0 && findViewById<View>(R.id.banner).visibility == View.VISIBLE) { hideBanner(); audioSyncDialog() }
+                // Info-Leiste sichtbar → nochmal rechts wählt die erste Aktion (Pause / Aufnahme / Ton)
+                if (e.repeatCount == 0 && banner.visibility == View.VISIBLE) { bannerSel = 0; updateBannerActions() }
                 else showBanner()
                 return true
             }
