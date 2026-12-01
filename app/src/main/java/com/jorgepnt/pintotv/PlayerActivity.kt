@@ -2062,8 +2062,9 @@ class PlayerActivity : Activity() {
         findViewById<TextView>(R.id.bannerNext).text = next?.let { "Danach   ${Fmt.time(it.start)}   ${it.title}" } ?: ""
         findViewById<TextView>(R.id.bannerClock).text = Fmt.time(now)
         findViewById<TextView>(R.id.bannerDate).text = Fmt.day(now)
+        // schon offen (Aktualisierung, z. B. neues TV-Programm oder Neuverbindung): Auswahl behalten
+        if (banner.visibility != View.VISIBLE) bannerSel = -1
         banner.visibility = View.VISIBLE
-        bannerSel = -1
         updateBannerActions()
         ui.removeCallbacks(hideBannerTask)
         ui.postDelayed(hideBannerTask, 4000)
@@ -2088,18 +2089,19 @@ class PlayerActivity : Activity() {
     }
 
     /** Tasten, solange die Info-Leiste mit gewählter Aktion offen ist; true = verbraucht */
-    private fun bannerKey(code: Int): Boolean {
+    private fun bannerKey(code: Int, repeat: Int = 0): Boolean {
         if (banner.visibility != View.VISIBLE || bannerSel < 0) return false
         when (code) {
-            KeyEvent.KEYCODE_DPAD_RIGHT -> { bannerSel = (bannerSel + 1).coerceAtMost(2); updateBannerActions(); return true }
-            KeyEvent.KEYCODE_DPAD_LEFT -> { bannerSel -= 1; updateBannerActions(); return true }
+            // gedrückt gehaltene Pfeiltaste springt nicht weiter (sonst landet man versehentlich auf „Ton“)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { if (repeat == 0) { bannerSel = (bannerSel + 1).coerceAtMost(2); updateBannerActions() }; return true }
+            KeyEvent.KEYCODE_DPAD_LEFT -> { if (repeat == 0) { bannerSel -= 1; updateBannerActions() }; return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 val sel = bannerSel
                 swallowCenter = true // das Loslassen von OK nicht weiterreichen
                 hideBanner()
                 when (sel) {
                     0 -> if (tsMode) { exitTimeshift(restart = true); toast("Live") } else togglePause()
-                    1 -> if (Recorder.active) stopRecording() else startRecording()
+                    1 -> if (Recorder.active) { stopRecording(); toast("■ Aufnahme beendet – wird gespeichert …") } else startRecording()
                     2 -> audioSyncDialog()
                 }
                 return true
@@ -2204,7 +2206,7 @@ class PlayerActivity : Activity() {
             return super.dispatchKeyEvent(e)
         }
 
-        if (e.action == KeyEvent.ACTION_DOWN && bannerKey(code)) return true
+        if (e.action == KeyEvent.ACTION_DOWN && bannerKey(code, e.repeatCount)) return true
         if (tsMode) when (code) {
             KeyEvent.KEYCODE_DPAD_LEFT -> { tsSeek(-10_000L * (if (e.repeatCount > 5) 6 else 1)); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { tsSeek(30_000L * (if (e.repeatCount > 5) 4 else 1)); return true }
@@ -2237,6 +2239,7 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_MEDIA_REWIND -> { if (tsMode) tsSeek(-10_000L * (if (e.repeatCount > 5) 6 else 1)) else togglePause(); return true }
             KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { if (tsMode) tsSeek(30_000L * (if (e.repeatCount > 5) 4 else 1)); return true }
             KeyEvent.KEYCODE_MEDIA_RECORD -> { if (Recorder.active) stopRecording() else startRecording(); return true }
+            KeyEvent.KEYCODE_MEDIA_STOP -> { if (Recorder.active) { stopRecording(); toast("■ Aufnahme beendet – wird gespeichert …") }; return true }
             KeyEvent.KEYCODE_BACK -> {
                 if (banner.visibility == View.VISIBLE) { hideBanner(); return true }
                 val now = System.currentTimeMillis()
