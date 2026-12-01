@@ -1,6 +1,6 @@
 {
-  "versionCode": 117,
-  "versionName": "3.05",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/05faaf91acf7461884cb759539a75869d2d8fbfd/pintotv.apk",
-  "notes": "• Aufnahme direkt im Bild beenden: ▶ und dann OK\n• Beenden über das Menü springt zurück ins Bild"
+  "versionCode": 118,
+  "versionName": "3.06",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/2a9cb83704d641808ff05949b83e9818ad800bab/pintotv.apk",
+  "notes": "• Info-Leiste flacher: Pause, Aufnehmen und Ton kleiner neben „Danach“"
 }
