@@ -1,6 +1,6 @@
 {
-  "versionCode": 111,
-  "versionName": "2.99",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/3e6ad296ab08860fe89a2022879cdb02af793073/pintotv.apk",
-  "notes": "• Beim Verlassen der App (Home-Taste, andere App) wird das Bild sofort angehalten – verhindert Hänger beim Wegschalten\n• Hänger, die nur im Hintergrund passieren, werden nicht mehr als Absturz gemeldet"
+  "versionCode": 112,
+  "versionName": "3.00",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/6c5240e262e6bc8225f7a823d0cf17f60e3194f8/pintotv.apk",
+  "notes": "• Neue Optik: dunkler Kino-Look, die Auswahl ist jetzt hell hinterlegt und gut lesbar\n• Moderne Schrift (Inter), größere Texte und Senderlogos\n• Menü übersichtlicher mit Bereich „Einstellungen“\n• Sonderzeichen im TV-Programm werden richtig angezeigt"
 }
