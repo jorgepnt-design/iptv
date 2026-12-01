@@ -118,7 +118,7 @@ class PlayerActivity : Activity() {
         initTouch()
         val v = appVersion(this)
         findViewById<TextView>(R.id.menuTitle).text = android.text.SpannableString("PintoTV").apply {
-            setSpan(android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.accent)), 5, 7, 0)
+            setSpan(android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, R.color.brandRed)), 5, 7, 0)
         }
         findViewById<TextView>(R.id.overlayVersion).text = "PintoTV $v"
         findViewById<TextView>(R.id.loadVersion).text = "PintoTV $v"
