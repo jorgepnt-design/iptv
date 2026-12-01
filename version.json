@@ -1,6 +1,6 @@
 {
-  "versionCode": 112,
-  "versionName": "3.00",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/6c5240e262e6bc8225f7a823d0cf17f60e3194f8/pintotv.apk",
-  "notes": "• Neue Optik: dunkler Kino-Look, die Auswahl ist jetzt hell hinterlegt und gut lesbar\n• Moderne Schrift (Inter), größere Texte und Senderlogos\n• Menü übersichtlicher mit Bereich „Einstellungen“\n• Sonderzeichen im TV-Programm werden richtig angezeigt"
+  "versionCode": 113,
+  "versionName": "3.01",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/449d9f8b8bdc32c01edac4b8f9d85c4c4af3eaea/pintotv.apk",
+  "notes": "• TV-Guide im neuen Look: gewählte Sendung hell hinterlegt, größere Schrift\n• Mediathek: Poster mit weißem Rahmen, Filmbild verschwommen im Hintergrund\n• Multi-View: aktives Fenster mit weißem Rahmen, größere Sendernamen"
 }
