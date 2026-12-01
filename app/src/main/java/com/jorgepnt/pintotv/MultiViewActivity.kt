@@ -106,9 +106,10 @@ class MultiViewActivity : Activity() {
             isFocusable = false
         }
         val label = TextView(this@MultiViewActivity).apply {
-            setTextColor(Color.WHITE); textSize = 15f
+            setTextColor(Color.WHITE); textSize = 17f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setBackgroundResource(R.drawable.label_bg)
-            setPadding(16, 6, 16, 6)
+            setPadding(22, 10, 22, 10)
         }
         val hint = TextView(this@MultiViewActivity).apply {
             setTextColor(Color.parseColor("#B3FFFFFF")); textSize = 18f
@@ -117,7 +118,7 @@ class MultiViewActivity : Activity() {
         }
         /** Playlist-Schild oben links – bleibt immer sichtbar, wenn es mehrere Playlists gibt */
         val plBadge = TextView(this@MultiViewActivity).apply {
-            setTextColor(Color.WHITE); textSize = 13f
+            setTextColor(Color.WHITE); textSize = 14f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             letterSpacing = 0.06f
             setPadding(14, 4, 14, 4)
@@ -253,9 +254,9 @@ class MultiViewActivity : Activity() {
         root.addView(grid, FrameLayout.LayoutParams(-1, -1))
 
         info = TextView(this).apply {
-            setTextColor(Color.WHITE); textSize = 15f
+            setTextColor(Color.WHITE); textSize = 16f
             setBackgroundResource(R.drawable.label_bg)
-            setPadding(24, 10, 24, 10)
+            setPadding(28, 14, 28, 14)
             text = (if (Xtream.maxConnections > 0) "Dein Anbieter erlaubt ${Xtream.maxConnections} Verbindung(en)  ·  " else "") + "Multi-View  ·  Fenster wählen = Ton  ·  OK/Antippen: Sender  ·  Menü/lang drücken: 2 oder 4 Fenster  ·  Zurück: Ende"
         }
         root.addView(info, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = 20 })

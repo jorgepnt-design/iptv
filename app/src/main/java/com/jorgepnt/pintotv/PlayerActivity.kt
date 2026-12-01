@@ -938,7 +938,7 @@ class PlayerActivity : Activity() {
             ms > 0 -> "Ton $ms ms später"
             else -> "Ton ${-ms} ms früher"
         }
-        fun small(t: String, size: Float = 13f, color: Int = R.color.text2) = TextView(this).apply {
+        fun small(t: String, size: Float = 14f, color: Int = R.color.text2) = TextView(this).apply {
             text = t; textSize = size; setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, color))
         }
         fun btn(t: String, click: () -> Unit) = TextView(this).apply {
@@ -961,9 +961,9 @@ class PlayerActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             background = androidx.core.content.ContextCompat.getDrawable(this@PlayerActivity, R.drawable.card_bg)
             setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
-            addView(small("🔊 Ton · ${c.name}", 13f))
+            addView(small("🔊 Ton · ${c.name}", 14f))
             addView(info)
-            addView(small("Stimme vor den Lippen → später, danach → früher", 11f, R.color.text3))
+            addView(small("Stimme vor den Lippen → später, danach → früher", 14f, R.color.text3))
             addView(row(earlier, btn("später ▶") { set(ms + 100) }))
             addView(row(
                 btn("Merken") { store.putString(audioKey(c), ms.toString()); saved = true; toast("Gespeichert für ${c.name}"); dlg.dismiss() },

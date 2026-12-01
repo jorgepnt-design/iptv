@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@color/bg">
+
+    <!-- v3.01: Poster des markierten Titels verschwommen im Hintergrund -->
+    <ImageView
+        android:id="@+id/vodBackdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/backdrop_shade" />
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:orientation="horizontal"
     android:paddingHorizontal="40dp"
     android:paddingVertical="24dp">
@@ -110,7 +127,7 @@
                 android:layout_width="420dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:background="#F2121620"
+                android:background="@drawable/card_bg"
                 android:orientation="vertical"
                 android:padding="24dp"
                 android:visibility="gone">
@@ -134,3 +151,4 @@
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>

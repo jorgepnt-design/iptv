@@ -6,12 +6,13 @@
     android:background="@drawable/item_bg"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="5dp">
+    android:padding="6dp">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="160dp"
-        android:background="@color/surface2">
+        android:layout_height="170dp"
+        android:background="@drawable/poster_bg"
+        android:clipToOutline="true">
 
         <TextView
             android:id="@+id/posterFallback"
@@ -20,7 +21,7 @@
             android:gravity="center"
             android:padding="6dp"
             android:textColor="@color/text3"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <ImageView
             android:id="@+id/poster"
@@ -38,7 +39,7 @@
             android:paddingHorizontal="6dp"
             android:paddingVertical="2dp"
             android:textColor="#FFD54F"
-            android:textSize="11sp" />
+            android:textSize="14sp" />
 
         <ProgressBar
             android:id="@+id/resumeBar"
@@ -60,5 +61,5 @@
         android:lines="2"
         android:textColor="@color/row_text"
         android:duplicateParentState="true"
-        android:textSize="13sp" />
+        android:textSize="14sp" />
 </LinearLayout>

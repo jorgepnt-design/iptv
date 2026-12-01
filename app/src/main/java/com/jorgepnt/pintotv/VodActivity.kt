@@ -72,6 +72,7 @@ class VodActivity : Activity() {
         cats.itemAnimator = null
 
         gridAdapter = PosterAdapter(store, onLongClick = { item, pos -> posterOptions(item, pos) }) { open(it) }
+        gridAdapter.onFocusItem = { item -> showBackdrop(item.poster) }
         // bei mehreren Playlists: in gemischten Listen zeigen, woher ein Film kommt
         gridAdapter.source = { item -> if (parts.size > 1 && (shownCat == null || shownCat!!.isEmpty() || shownCat in setOf("#new", "#resume", "#search"))) plOf(item).name else null }
         val cols = ((resources.displayMetrics.widthPixels / resources.displayMetrics.density - 330) / 135).toInt().coerceIn(3, 8)
@@ -432,6 +433,29 @@ class VodActivity : Activity() {
 
     // ---------- Weiterschauen bearbeiten ----------
 
+    private val backdropUi = android.os.Handler(android.os.Looper.getMainLooper())
+    private var backdropUrl: String? = null
+
+    /** Poster des markierten Titels groß, unscharf und abgedunkelt im Hintergrund */
+    private fun showBackdrop(url: String?) {
+        if (url == backdropUrl) return
+        backdropUrl = url
+        backdropUi.removeCallbacksAndMessages(null)
+        backdropUi.postDelayed({
+            val iv = findViewById<ImageView>(R.id.vodBackdrop) ?: return@postDelayed
+            if (url.isNullOrBlank()) { iv.animate().alpha(0f).setDuration(250).start(); return@postDelayed }
+            if (android.os.Build.VERSION.SDK_INT >= 31 && iv.getTag(R.id.vodBackdrop) == null) {
+                iv.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(40f, 40f, android.graphics.Shader.TileMode.CLAMP))
+                iv.setTag(R.id.vodBackdrop, true)
+            }
+            // sehr kleine Vorlage, groß gezogen = weich (auch ohne Blur-Effekt auf älteren Geräten)
+            iv.load(url) {
+                crossfade(300); size(36, 54)
+                listener(onSuccess = { _, _ -> iv.animate().alpha(0.38f).setDuration(300).start() })
+            }
+        }, 220)
+    }
+
     /** OK lang auf ein Poster */
     private fun posterOptions(item: VodItem, pos: Int) {
         val url = item.url
@@ -625,6 +649,8 @@ class PosterAdapter(private val store: Store, private val onLongClick: (VodItem,
 
     /** kleine Quelle vor dem Titel („pro · …“), wenn mehrere Playlists zusammen angezeigt werden */
     var source: ((VodItem) -> String?)? = null
+    /** markiertes Poster (für das verschwommene Hintergrundbild) */
+    var onFocusItem: ((VodItem) -> Unit)? = null
 
     override fun onCreateViewHolder(p: ViewGroup, t: Int) = VH(LayoutInflater.from(p.context).inflate(R.layout.item_poster, p, false))
     override fun getItemCount() = items.size
@@ -647,5 +673,6 @@ class PosterAdapter(private val store: Store, private val onLongClick: (VodItem,
         if (p > 0 && d > 0) { h.bar.visibility = View.VISIBLE; h.bar.progress = (p * 1000 / d).toInt() } else h.bar.visibility = View.GONE
         h.itemView.setOnClickListener { onClick(item) }
         h.itemView.setOnLongClickListener { onLongClick(item, h.bindingAdapterPosition); true }
+        h.itemView.setOnFocusChangeListener { v, f -> Focus.pop(v, f); if (f) onFocusItem?.invoke(item) }
     }
 }

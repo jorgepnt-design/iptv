@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v3.01: aktives Fenster mit weißem Rahmen -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <solid android:color="#00000000" />
-    <stroke android:width="4dp" android:color="@color/accent" />
+    <stroke android:width="4dp" android:color="#F5F6F8" />
+    <corners android:radius="6dp" />
 </shape>
