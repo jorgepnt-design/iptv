@@ -92,6 +92,12 @@ class PlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_player)
+        // Beschreibung: nur so viele Zeilen, wie in den freien Platz passen, Rest endet mit „…“ (nicht abgeschnitten)
+        findViewById<TextView>(R.id.detailDesc).addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val tv = v as TextView
+            val n = ((tv.height - tv.paddingTop - tv.paddingBottom) / tv.lineHeight).coerceAtLeast(1)
+            if (tv.maxLines != n) tv.post { tv.maxLines = n }
+        }
         // Ladeanzeige und Hinweis-Chip immer über der Senderliste/dem Menü zeigen (sonst sieht man beim Aktualisieren nichts)
         findViewById<View>(R.id.loadPane).translationZ = 60f
         findViewById<View>(R.id.epgChip).translationZ = 60f
@@ -785,7 +791,7 @@ class PlayerActivity : Activity() {
         groupList.itemAnimator = null
 
         channelAdapter = ChannelAdapter(
-            onFocus = { showDetails(it) },
+            onFocus = { detailChannel = it; showDetails(it) },
             onClick = { c ->
                 val now = android.os.SystemClock.uptimeMillis()
                 // Sperre gegen Doppel-Klicks: Vollbild erst bei einem zweiten, bewussten OK
@@ -1861,6 +1867,22 @@ class PlayerActivity : Activity() {
         rv.post(attempt)
     }
 
+    /** zuletzt in der Senderliste markierter Sender (für ▶ = ganze Beschreibung) */
+    private var detailChannel: Channel? = null
+
+    /** ▶ in der Senderliste: komplette Sendungsinfo zum Lesen */
+    private fun showProgramInfo() {
+        val c = detailChannel ?: return
+        val (cur, next) = Repo.nowNext(c)
+        if (cur == null) return
+        val msg = buildString {
+            append(Fmt.range(cur))
+            if (cur.desc.isNotBlank()) append("\n\n").append(cur.desc)
+            if (next != null) append("\n\nDanach: ").append(Fmt.time(next.start)).append("  ").append(next.title)
+        }
+        AlertDialog.Builder(this).setTitle(cur.title).setMessage(msg).setPositiveButton("OK", null).show()
+    }
+
     private fun showDetails(c: Channel) {
         val (cur, next) = Repo.nowNext(c)
         findViewById<TextView>(R.id.detailChannel).text = "${c.number}  ${c.name}"
@@ -2123,7 +2145,7 @@ class PlayerActivity : Activity() {
                 KeyEvent.KEYCODE_DPAD_RIGHT -> when (rv) {
                     menuList -> { if (Repo.channels.isNotEmpty()) { hideMenu(); focusGroup() }; return true }
                     groupList -> { focusChannel(channelAdapter.indexOf(current?.url).let { if (it < 0) 0 else it }); return true }
-                    channelList -> return true
+                    channelList -> { showProgramInfo(); return true }
                 }
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (rv != null) {
                     // selbst blättern: Markierung bleibt immer in der Spalte, auch bei schnellem Drücken

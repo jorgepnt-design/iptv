@@ -484,10 +484,12 @@
             <TextView
                 android:id="@+id/detailDesc"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:layout_marginTop="10dp"
                 android:ellipsize="end"
-                android:maxLines="5"
+                android:gravity="top"
+                android:lineSpacingExtra="2dp"
                 android:textColor="@color/text2"
                 android:textSize="15sp" />
 
@@ -499,13 +501,13 @@
                 android:textColor="@color/text3"
                 android:textSize="15sp" />
 
-            <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-
             <TextView
                 android:id="@+id/hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="OK: Vorschau · nochmal OK: Vollbild · OK lang: Favoriten / Multi-View · ← Menü"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:text="OK: Vorschau · nochmal OK: Vollbild · ▶ ganze Beschreibung · OK lang: Favoriten / Multi-View · ← Menü"
                 android:textColor="@color/text3"
                 android:textSize="15sp" />
         </LinearLayout>
