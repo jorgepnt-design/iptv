@@ -850,7 +850,7 @@ class PlayerActivity : Activity() {
                     5 -> changeNumber(c)
                     6 -> if (viewingGroup in favGroups.keys) startMove(c) else { playlist?.id?.let { store.removeRecent(it, c.url) }; channelAdapter.items = channelsOf(G_RECENT); refreshGroupCounts(); toast("${c.name} aus Verlauf entfernt"); focusChannel(0) }
                     7 -> confirmClearRecents()
-                    4 -> if (Recorder.active && Recorder.channelUrl == c.url) stopRecording() else {
+                    4 -> if (Recorder.active && Recorder.channelUrl == c.url) { hideOverlay(); stopRecording() } else {
                         if (c.url != current?.url) { playingGroup = viewingGroup; play(c, channelAdapter.items) }
                         hideOverlay(); ui.postDelayed({ startRecording() }, 300)
                     }
@@ -1103,7 +1103,7 @@ class PlayerActivity : Activity() {
         private fun tick() {
             if (!Recorder.active) { findViewById<View>(R.id.recIndicator).visibility = View.GONE; return }
             val lost = if (Recorder.droppedBytes > 0) "  ·  ⚠ Speicher zu langsam" else ""
-            findViewById<TextView>(R.id.recIndicator).text = "● REC ${Recorder.elapsed()}  ·  ${mb(Recorder.bytes)}$lost"
+            findViewById<TextView>(R.id.recIndicator).text = "● REC ${Recorder.elapsed()}  ·  ${mb(Recorder.bytes)}$lost   ·   ▶ OK = Stopp"
             // freier Platz wird im Hintergrund gemessen – hier kein Speicherzugriff (sonst friert die Bedienung ein)
             if (Recorder.lastFree < 300L * 1024 * 1024) {
                 stopRecording(); toast("Speicher fast voll – Aufnahme beendet"); return
@@ -1936,7 +1936,7 @@ class PlayerActivity : Activity() {
             item == "⏸ Pause (Timeshift)" -> { hideOverlay(); ui.postDelayed({ togglePause() }, 200) }
             item == "▶ Zurück zu Live" -> { hideOverlay(); exitTimeshift(restart = true); toast("Live") }
             item == "● Aufnahme starten" -> { hideOverlay(); ui.postDelayed({ startRecording() }, 300) }
-            item == "■ Aufnahme beenden" -> { stopRecording(); menuAdapter.items = menuTextItems() }
+            item == "■ Aufnahme beenden" -> { hideOverlay(); stopRecording() } // zurück ins Bild statt im Menü zu bleiben
             item == "Aufnahmen" -> showRecordings()
             item == "Aufnahme-Speicherort" -> chooseRecordDir()
             item.startsWith("Aufnahme-Qualität") -> chooseRecQuality(i)
@@ -2219,7 +2219,8 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_LEFT -> { showOverlay("groups"); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 // Info-Leiste sichtbar → nochmal rechts wählt die erste Aktion (Pause / Aufnahme / Ton)
-                if (e.repeatCount == 0 && banner.visibility == View.VISIBLE) { bannerSel = 0; updateBannerActions() }
+                if (e.repeatCount == 0 && banner.visibility == View.VISIBLE) { bannerSel = if (Recorder.active) 1 else 0; updateBannerActions() }
+                else if (Recorder.active) { showBanner(); bannerSel = 1; updateBannerActions() } // Aufnahme läuft: ▶ dann OK = beenden
                 else showBanner()
                 return true
             }
