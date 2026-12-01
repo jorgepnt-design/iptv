@@ -1103,7 +1103,7 @@ class PlayerActivity : Activity() {
         private fun tick() {
             if (!Recorder.active) { findViewById<View>(R.id.recIndicator).visibility = View.GONE; return }
             val lost = if (Recorder.droppedBytes > 0) "  ·  ⚠ Speicher zu langsam" else ""
-            findViewById<TextView>(R.id.recIndicator).text = "● REC ${Recorder.elapsed()}  ·  ${mb(Recorder.bytes)}$lost   ·   ▶ OK = Stopp"
+            findViewById<TextView>(R.id.recIndicator).text = "● REC ${Recorder.elapsed()}  ·  ${mb(Recorder.bytes)}$lost   ·   OK = Stopp"
             // freier Platz wird im Hintergrund gemessen – hier kein Speicherzugriff (sonst friert die Bedienung ein)
             if (Recorder.lastFree < 300L * 1024 * 1024) {
                 stopRecording(); toast("Speicher fast voll – Aufnahme beendet"); return
@@ -2060,6 +2060,9 @@ class PlayerActivity : Activity() {
             rem.text = "noch ${((cur.stop - now) / 60000).coerceAtLeast(0)} Min."
         } else { pb.visibility = View.INVISIBLE; rem.text = "" }
         findViewById<TextView>(R.id.bannerNext).text = next?.let { "Danach   ${Fmt.time(it.start)}   ${it.title}" } ?: ""
+        // zu lange Titel laufen als Lauftext durch, statt mit „…“ abgeschnitten zu werden
+        findViewById<TextView>(R.id.bannerNow).isSelected = true
+        findViewById<TextView>(R.id.bannerNext).isSelected = true
         findViewById<TextView>(R.id.bannerClock).text = Fmt.time(now)
         findViewById<TextView>(R.id.bannerDate).text = Fmt.day(now)
         // schon offen (Aktualisierung, z. B. neues TV-Programm oder Neuverbindung): Auswahl behalten
@@ -2213,7 +2216,13 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_BACK -> { exitTimeshift(restart = true); toast("Live"); return true }
         }
         when (code) {
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> { swallowCenter = true; showOverlay(); return true }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                swallowCenter = true
+                // läuft eine Aufnahme: OK beendet sie sofort, das Bild bleibt (Senderliste dann über ◀ oder Menü)
+                if (Recorder.active) { hideBanner(); stopRecording(); toast("■ Aufnahme beendet – wird gespeichert …") }
+                else showOverlay()
+                return true
+            }
             KeyEvent.KEYCODE_DPAD_UP -> { zap(-1); return true }
             KeyEvent.KEYCODE_DPAD_DOWN -> { zap(1); return true }
             KeyEvent.KEYCODE_CHANNEL_UP -> { zap(1); return true }

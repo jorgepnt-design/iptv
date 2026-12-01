@@ -231,23 +231,83 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/bannerName"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/text"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/bannerBadges"
+                    <TextView
+                        android:id="@+id/bannerName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/bannerBadges"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:maxLines="1"
+                        android:textColor="@color/text2"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- v3.09: Aktionen oben rechts in der Senderzeile – „Jetzt“ und „Danach“ haben die volle Breite -->
+                <LinearLayout
+                    android:id="@+id/bannerActions"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:textColor="@color/text2"
-                    android:textSize="14sp" />
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/bannerPause"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/chip_bg"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="3dp"
+                        android:text="⏸ Pause"
+                        android:textColor="@color/chip_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/bannerRec"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/chip_bg"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="3dp"
+                        android:text="● Aufnehmen"
+                        android:textColor="@color/chip_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/bannerSync"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/chip_bg"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="3dp"
+                        android:text="🔊 Ton"
+                        android:textColor="@color/chip_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/bannerActHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
@@ -264,8 +324,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:ellipsize="end"
-                android:maxLines="1"
+                android:ellipsize="marquee"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:singleLine="true"
                 android:textColor="@color/text"
                 android:textSize="16sp" />
 
@@ -299,8 +360,9 @@
                 android:id="@+id/bannerNext"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
+                android:ellipsize="marquee"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:singleLine="true"
                 android:textColor="@color/text3"
                 android:textSize="15sp" />
         </LinearLayout>
@@ -327,61 +389,6 @@
                 android:textColor="@color/text3"
                 android:textSize="14sp" />
 
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <!-- v3.07: Aktionen rechts unten, „Danach“ bleibt voll lesbar -->
-            <LinearLayout
-                android:id="@+id/bannerActions"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-                <TextView
-                    android:id="@+id/bannerPause"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="3dp"
-                    android:text="⏸ Pause"
-                    android:textColor="@color/chip_text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/bannerRec"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="3dp"
-                    android:text="● Aufnehmen"
-                    android:textColor="@color/chip_text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/bannerSync"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="3dp"
-                    android:text="🔊 Ton"
-                    android:textColor="@color/chip_text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-                <TextView
-                    android:id="@+id/bannerActHint"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone" />
-
-            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
