@@ -11,8 +11,8 @@ android {
         applicationId = "com.jorgepnt.pintotv"
         minSdk = 22
         targetSdk = 35
-        versionCode = 117
-        versionName = "3.05"
+        versionCode = 118
+        versionName = "3.06"
     }
 
     signingConfigs {

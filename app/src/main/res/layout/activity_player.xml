@@ -294,67 +294,64 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/bannerNext"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/text3"
-                android:textSize="15sp" />
-
-            <!-- v3.04: Aktionen direkt in der Info-Leiste (▶ wählen, OK ausführen) -->
+            <!-- „Danach“ und die Aktionen (v3.06: in einer Zeile, damit die Leiste flach bleibt) -->
             <LinearLayout
                 android:id="@+id/bannerActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/bannerNext"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text3"
+                    android:textSize="15sp" />
                 <TextView
                     android:id="@+id/bannerPause"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="7dp"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="3dp"
                     android:text="⏸ Pause"
                     android:textColor="@color/chip_text"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/bannerRec"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="7dp"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="3dp"
                     android:text="● Aufnehmen"
                     android:textColor="@color/chip_text"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/bannerSync"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
+                    android:layout_marginStart="8dp"
                     android:background="@drawable/chip_bg"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="7dp"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="3dp"
                     android:text="🔊 Ton"
                     android:textColor="@color/chip_text"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
                 <TextView
                     android:id="@+id/bannerActHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="▶ wählen · OK"
-                    android:textColor="@color/text3"
-                    android:textSize="14sp" />
+                    android:visibility="gone" />
             </LinearLayout>
         </LinearLayout>
 
