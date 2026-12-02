@@ -1,6 +1,6 @@
 {
-  "versionCode": 122,
-  "versionName": "3.10",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/347a593b48028acf6e1d1a6360db03135ef338ce/pintotv.apk",
-  "notes": "• Aufnahme läuft: einfach OK drücken = Aufnahme beenden, das Bild bleibt\n• Info-Leiste: lange Titel laufen durch statt abgeschnitten zu werden"
+  "versionCode": 123,
+  "versionName": "3.11",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/d2758f71904f6ec95d7fba9094e60e910746ab09/pintotv.apk",
+  "notes": "• Playlists: „✎ Bearbeiten“ und „✕ Löschen“ fragen jetzt, welche Playlist gemeint ist – vorher wurde manchmal die falsche (z. B. pro statt Sltv) geöffnet"
 }
