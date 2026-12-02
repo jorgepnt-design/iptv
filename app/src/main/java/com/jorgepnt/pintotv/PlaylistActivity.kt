@@ -51,11 +51,12 @@ class PlaylistActivity : Activity() {
         list.itemAnimator = null
         findViewById<Button>(R.id.addXtream).setOnClickListener { editXtream(null) }
         findViewById<Button>(R.id.addM3u).setOnClickListener { editM3u(null) }
+        // Knöpfe oben: immer fragen, welche Playlist gemeint ist (sonst traf es die Zeile, über die man zum Knopf gelaufen ist)
         findViewById<Button>(R.id.editPl).setOnClickListener {
-            store.playlists().getOrNull(marked)?.let { p -> if (p.type == "xtream") editXtream(p) else editM3u(p) }
+            pickPlaylist("Welche Playlist bearbeiten?") { p -> if (p.type == "xtream") editXtream(p) else editM3u(p) }
         }
         findViewById<Button>(R.id.transferPl).setOnClickListener { transferMenu() }
-        findViewById<Button>(R.id.deletePl).setOnClickListener { store.playlists().getOrNull(marked)?.let { confirmDelete(it) } }
+        findViewById<Button>(R.id.deletePl).setOnClickListener { pickPlaylist("Welche Playlist löschen?") { confirmDelete(it) } }
         refresh()
         if (store.playlists().isEmpty()) findViewById<Button>(R.id.addXtream).requestFocus()
         startPhoneSetup()
@@ -803,6 +804,16 @@ class PlaylistActivity : Activity() {
         val pls = store.playlists()
         adapter.items = pls.map { TextItem((if (it.id == active) "● " else "") + it.name, if (it.type == "xtream") "Xtream" else "M3U") }
         list.post { list.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }
+    }
+
+    private fun pickPlaylist(title: String, then: (Playlist) -> Unit) {
+        val pls = store.playlists()
+        if (pls.isEmpty()) return
+        if (pls.size == 1) { then(pls[0]); return }
+        val active = store.activeId
+        AlertDialog.Builder(this).setTitle(title)
+            .setItems(pls.map { (if (it.id == active) "● " else "    ") + it.name + "   (" + (if (it.type == "xtream") "Xtream" else "M3U") + ")" }.toTypedArray()) { _, w -> then(pls[w]) }
+            .setNegativeButton("Abbrechen", null).show()
     }
 
     private fun select(p: Playlist) {
