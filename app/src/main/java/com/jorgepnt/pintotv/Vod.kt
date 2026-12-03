@@ -109,7 +109,7 @@ object Vod {
 
     /** Katalog vorab herunterladen und speichern, damit „Filme“/„Serien“ sofort da sind.
      *  true = es wurde wirklich beim Anbieter abgefragt */
-    suspend fun prefetch(ctx: Context, p0: Playlist, series: Boolean, force: Boolean, since: Long = 0): Boolean = withContext(Dispatchers.IO) {
+    suspend fun prefetch(ctx: Context, p0: Playlist, series: Boolean, force: Boolean, since: Long = 0): Boolean = withContext(Dispatchers.IO) { Bg.run {
         if (p0.type != "xtream") return@withContext false
         val key = p0.id + if (series) ":s" else ":m"
         val f = File(ctx.filesDir, "vod_${p0.id}_${if (series) "s" else "m"}.json")
@@ -121,7 +121,7 @@ object Vod {
         try { writeDisk(f, fresh); scopeFile(f).writeText(scope) } catch (_: Exception) { }
         cache.remove(key)   // beim nächsten Öffnen frisch von der Platte
         true
-    }
+    } }
 
     fun clearCache(ctx: Context? = null, movies: Boolean = true, series: Boolean = true) {
         if (movies) cache.keys.filter { it.endsWith(":m") }.forEach { cache.remove(it) }
@@ -264,7 +264,11 @@ object Vod {
             r.isLenient = true
             if (r.peek() != android.util.JsonToken.BEGIN_ARRAY) { if (forceCat != null) return else throw IOException(if (series) "Keine Serien gefunden" else "Keine Filme gefunden") }
             r.beginArray()
+            var count = 0
+            val gentle = Bg.gentle.get() == true
             while (r.hasNext()) {
+                // im Hintergrund: kurz Luft lassen, damit Bild und Bedienung flüssig bleiben
+                if (gentle && ++count % 1000 == 0) Thread.sleep(15)
                 if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) { r.skipValue(); continue }
                 var id = ""; var name = ""; var icon = ""; var cat = ""; var rating = ""; var ext = ""; var plot = ""; var year = ""; var added = ""
                 r.beginObject()
@@ -393,4 +397,21 @@ object Known {
     }
 
     fun reset() { lastNew.clear(); firstTime.clear() }
+}
+
+
+/** Hintergrund-Arbeit (Vorladen) mit niedriger Priorität und kleinen Pausen –
+ *  sonst kann das Einlesen riesiger Listen die Bedienung blockieren („App reagiert nicht“) */
+object Bg {
+    val gentle = ThreadLocal<Boolean>()
+    inline fun <T> run(block: () -> T): T {
+        val tid = android.os.Process.myTid()
+        val old = try { android.os.Process.getThreadPriority(tid) } catch (_: Throwable) { 0 }
+        try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND + 4) } catch (_: Throwable) { }
+        gentle.set(true)
+        try { return block() } finally {
+            gentle.set(false)
+            try { android.os.Process.setThreadPriority(old) } catch (_: Throwable) { }
+        }
+    }
 }

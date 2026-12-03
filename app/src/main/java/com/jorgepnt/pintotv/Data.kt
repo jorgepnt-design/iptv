@@ -285,7 +285,7 @@ class Store(ctx: Context) {
     fun saveFavLists(l: List<FavList>) {
         val a = JSONArray()
         l.forEach { f -> a.put(JSONObject().put("n", f.name).put("k", JSONArray(f.keys.toList())).put("m", f.manual)) }
-        sp.edit().putString("favlists", a.toString()).commit()
+        sp.edit().putString("favlists", a.toString()).apply()
     }
 
     /** alle Favoriten aus allen Listen (für den Stern in der Liste) */
@@ -299,7 +299,7 @@ class Store(ctx: Context) {
         val l = favLists()
         channels.filter { it.url in old }.forEach { l[0].keys.add(favKey(it)) }
         saveFavLists(l)
-        sp.edit().remove("fav_$pid").commit()
+        sp.edit().remove("fav_$pid").apply()
     }
 
     var sortByName: Boolean
@@ -322,10 +322,10 @@ class Store(ctx: Context) {
 
     /** eigene Reihenfolge der Gruppen (je Playlist) */
     fun groupOrder(pid: String): List<String> = JSONArray(sp.getString("gorder_$pid", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } }
-    fun setGroupOrder(pid: String, l: List<String>) { sp.edit().putString("gorder_$pid", JSONArray(l).toString()).commit() }
+    fun setGroupOrder(pid: String, l: List<String>) { sp.edit().putString("gorder_$pid", JSONArray(l).toString()).apply() }
     /** Länder zuerst, z. B. ["DE","PT"] */
     fun countryOrder(pid: String): List<String> = JSONArray(sp.getString("corder_$pid", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } }
-    fun setCountryOrder(pid: String, l: List<String>) { sp.edit().putString("corder_$pid", JSONArray(l).toString()).commit() }
+    fun setCountryOrder(pid: String, l: List<String>) { sp.edit().putString("corder_$pid", JSONArray(l).toString()).apply() }
     /** eigene Sendernummern (über den Sendernamen) */
     fun customNumbers(pid: String): Map<String, Int> {
         val o = JSONObject(sp.getString("chnum_$pid", "{}"))
@@ -334,7 +334,7 @@ class Store(ctx: Context) {
     fun setCustomNumber(pid: String, key: String, n: Int?) {
         val o = JSONObject(sp.getString("chnum_$pid", "{}"))
         if (n == null) o.remove(key) else o.put(key, n)
-        sp.edit().putString("chnum_$pid", o.toString()).commit()
+        sp.edit().putString("chnum_$pid", o.toString()).apply()
     }
 
     /** ausgeblendete Gruppen je Playlist */
@@ -343,14 +343,14 @@ class Store(ctx: Context) {
 
     /** Verwaltung: Personen mit eigenen Zugangsdaten */
     fun people(): JSONArray = try { JSONArray(sp.getString("people", "[]")) } catch (e: Exception) { JSONArray() }
-    fun savePeople(a: JSONArray) = sp.edit().putString("people", a.toString()).commit()
+    fun savePeople(a: JSONArray) = sp.edit().putString("people", a.toString()).apply()
 
     /** gespeicherte Auswahl-Vorlagen fürs Senden an andere Geräte */
     fun sendTemplates(): JSONArray = try { JSONArray(sp.getString("send_templates", "[]")) } catch (e: Exception) { JSONArray() }
-    fun saveSendTemplates(a: JSONArray) = sp.edit().putString("send_templates", a.toString()).commit()
+    fun saveSendTemplates(a: JSONArray) = sp.edit().putString("send_templates", a.toString()).apply()
 
     /** Länderauswahl aus der Fern-Einrichtung vormerken (wird beim ersten Laden angewendet) */
-    fun setAllowedCountries(key: String, codes: Set<String>) = sp.edit().putStringSet("allowc_$key", codes).commit()
+    fun setAllowedCountries(key: String, codes: Set<String>) = sp.edit().putStringSet("allowc_$key", codes).apply()
 
     /** vorgemerkte Länderauswahl anwenden: alle anderen Gruppen/Kategorien ausblenden */
     fun applyAllowedCountries(key: String, names: List<String>): Boolean {
@@ -359,7 +359,7 @@ class Store(ctx: Context) {
         val a = raw.toMutableSet()
         if ("DE" in a) a.add("GER"); if ("UK" in a) a.add("GB"); if ("US" in a) a.add("USA")
         setHiddenGroups(key, names.filter { Countries.code(it) !in a }.toSet())
-        sp.edit().remove("allowc_$key").commit()
+        sp.edit().remove("allowc_$key").apply()
         return true
     }
 
@@ -374,7 +374,7 @@ class Store(ctx: Context) {
     fun hasHidden(pid: String) = sp.getStringSet("hidden_$pid", null)?.isNotEmpty() == true || sp.contains("allowc_$pid")
 
     fun hiddenGroups(pid: String): Set<String> = sp.getStringSet("hidden_$pid", emptySet())!!.toSet()
-    fun setHiddenGroups(pid: String, groups: Set<String>) = sp.edit().putStringSet("hidden_$pid", groups).commit()
+    fun setHiddenGroups(pid: String, groups: Set<String>) = sp.edit().putStringSet("hidden_$pid", groups).apply()
 
     fun recents(pid: String): List<String> {
         val a = JSONArray(sp.getString("recent_$pid", "[]"))
@@ -387,14 +387,14 @@ class Store(ctx: Context) {
         sp.edit().putString("recent_$pid", a.toString()).apply()
     }
 
-    fun clearRecents(pid: String) { sp.edit().remove("recent_$pid").commit() }
+    fun clearRecents(pid: String) { sp.edit().remove("recent_$pid").apply() }
     fun removeRecent(pid: String, url: String) {
         val a = JSONArray(); recents(pid).filter { it != url }.forEach { a.put(it) }
-        sp.edit().putString("recent_$pid", a.toString()).commit()
+        sp.edit().putString("recent_$pid", a.toString()).apply()
     }
 
     fun lastUrl(pid: String): String? = sp.getString("last_$pid", null)
-    fun setLastUrl(pid: String, url: String) { sp.edit().putString("last_$pid", url).commit() }
+    fun setLastUrl(pid: String, url: String) { sp.edit().putString("last_$pid", url).apply() }
 
     var lastGroup: String?
         get() = sp.getString("lastGroup", null)
@@ -901,7 +901,7 @@ object Repo {
     suspend fun preload(ctx: Context, p: Playlist, format: String, force: Boolean): Loaded = withContext(Dispatchers.IO) {
         if (p.id == playlistId) activeLoaded?.let { return@withContext it }
         if (!force) others[p.id]?.let { return@withContext it }
-        fetch(ctx, p, format, force, null).also { if (p.id != playlistId) others[p.id] = it }
+        Bg.run { fetch(ctx, p, format, force, null) }.also { if (p.id != playlistId) others[p.id] = it }
     }
 
     /** schon geladene Playlist (aktiv oder vorgeladen) */
@@ -954,7 +954,7 @@ object Repo {
         if (!force && f.exists() && System.currentTimeMillis() - f.lastModified() < MAX_AGE) return@withContext
         if (l.epgUrl.isBlank()) return@withContext
         Http.threadUA.set(l.ua)
-        try {
+        try { Bg.run {
             val map = try {
                 Http.open(l.epgUrl, null).use { XmlTv.parse(it, l.channels) }
             } catch (e: OutOfMemoryError) {
@@ -964,7 +964,7 @@ object Repo {
             val tmp = File(f.path + ".tmp")
             writeEpg(tmp, map)
             tmp.renameTo(f)
-        } finally { Http.threadUA.set(null) }
+        } } finally { Http.threadUA.set(null) }
     }
 
     /** aktive Playlist als Loaded */
