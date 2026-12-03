@@ -149,7 +149,11 @@ class PlayerActivity : Activity() {
         }
     }
 
+    private val remoteTick = Runnable { checkRemote() }
+
     private fun checkRemote() {
+        // alle 10 Minuten nachsehen (z. B. ob ein Zugang zurückgezogen wurde)
+        ui.removeCallbacks(remoteTick); ui.postDelayed(remoteTick, 10 * 60_000L)
         scope.launch {
             val items = try {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -171,7 +175,8 @@ class PlayerActivity : Activity() {
                         toast("Fern-Einrichtung übernommen – wird geladen")
                         load(false)
                     } catch (e: Exception) { toast("Einrichtung fehlerhaft: ${e.message}") }
-                })
+                },
+                onRemoved = { if (store.playlists().isEmpty()) startActivity(Intent(this@PlayerActivity, PlaylistActivity::class.java)) else load(false) })
         }
     }
 

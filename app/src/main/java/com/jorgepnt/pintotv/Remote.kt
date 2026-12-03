@@ -81,6 +81,21 @@ object Remote {
     }
 
     /** eigene komplette Einrichtung an ein anderes Gerät schicken */
+    /** Zugang auf dem anderen Gerät wieder entfernen (nur Playlists mit genau diesen Zugangsdaten) */
+    fun sendRemove(code: String, person: JSONObject) {
+        val pl = JSONObject().put("remove", true).put("name", person.optString("name"))
+        if (person.optString("url").isNotBlank()) pl.put("type", "m3u").put("url", person.optString("url"))
+        else pl.put("type", "xtream").put("server", person.optString("server")).put("user", person.optString("user"))
+        call("POST", "/api/setup", JSONObject().put("code", code).put("kind", "playlist").put("payload", pl).toString())
+    }
+
+    private fun host(s: String) = s.trim().lowercase().removePrefix("http://").removePrefix("https://").trimEnd('/')
+
+    /** passt eine Playlist auf diesem Gerät zu einem Entfernen-Auftrag? */
+    private fun matches(p: Playlist, r: JSONObject): Boolean =
+        if (r.optString("type") == "m3u") p.url.isNotBlank() && p.url.trim() == r.optString("url").trim()
+        else p.type == "xtream" && host(p.server) == host(r.optString("server")) && p.user.trim() == r.optString("user").trim()
+
     fun sendBackup(code: String, exportJson: String) {
         call("POST", "/api/setup", JSONObject().put("code", code).put("kind", "backup").put("payload", JSONObject(exportJson)).toString())
     }
@@ -102,10 +117,28 @@ object Remote {
     fun offer(
         a: Activity, items: List<Item>,
         onPlaylists: (List<Playlist>) -> Unit,
-        onBackup: (String) -> Unit
+        onBackup: (String) -> Unit,
+        onRemoved: () -> Unit = {}
     ) {
         if (items.isEmpty() || a.isFinishing) return
         val store = Store(a)
+        // Entfernen-Aufträge: Zugang wurde vom Absender zurückgezogen
+        val removals = items.filter { it.kind == "playlist" && it.payload.optBoolean("remove") }
+        if (removals.isNotEmpty()) {
+            val all = store.playlists()
+            val gone = all.filter { p -> removals.any { matches(p, it.payload) } }
+            if (gone.isNotEmpty()) {
+                store.savePlaylists(all - gone.toSet())
+                if (store.playlists().none { it.id == store.activeId }) store.playlists().firstOrNull()?.let { store.activeId = it.id }
+                AlertDialog.Builder(a).setTitle("Zugang entfernt")
+                    .setMessage("Der Absender hat diesen Zugang zurückgezogen:\n\n" + gone.joinToString("\n") { "• ${it.name}" })
+                    .setPositiveButton("OK", null).show()
+                onRemoved()
+            }
+            val rest = items.filter { it !in removals }
+            if (rest.isNotEmpty()) offer(a, rest, onPlaylists, onBackup, onRemoved)
+            return
+        }
         val backup = items.lastOrNull { it.kind == "backup" }
         if (backup != null) {
             val json = backup.payload.toString()

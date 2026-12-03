@@ -166,7 +166,8 @@ class PlaylistActivity : Activity() {
                     Toast.makeText(this@PlaylistActivity, "Playlist hinzugefügt – wird geladen", Toast.LENGTH_LONG).show()
                     setResult(RESULT_OK); finish()
                 },
-                onBackup = { json -> applyBackup(json) })
+                onBackup = { json -> applyBackup(json) },
+                onRemoved = { refresh(); setResult(RESULT_OK) })
         }
     }
 
@@ -251,6 +252,35 @@ class PlaylistActivity : Activity() {
         else Playlist("person_" + p.optString("id"), p.optString("name"), "xtream", "", p.optString("server"), p.optString("user"), p.optString("pass"), "")
     }
 
+    /** Zugang beim anderen wieder entfernen: über den Gerätecode einen Entfernen-Auftrag schicken */
+    private fun removeFromDevice(p: JSONObject) {
+        val name = p.optString("name")
+        fun go(code: String) {
+            AlertDialog.Builder(this).setTitle("Zugang bei „$name“ entfernen?")
+                .setMessage("Auf dem Gerät $code wird die Playlist mit diesen Zugangsdaten gelöscht – beim nächsten Start von PintoTV dort, bei laufender App spätestens nach ca. 10 Minuten (sein Gerät braucht dafür PintoTV ab Version 3.14).\n\n" +
+                    "Andere Playlists auf seinem Gerät bleiben unberührt.\n\nTipp: Ganz sicher ist es nur, wenn du zusätzlich beim Anbieter das Passwort änderst oder den Zugang sperrst.")
+                .setPositiveButton("Entfernen") { _, _ ->
+                    scope.launch {
+                        val err = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            try { Remote.sendRemove(code, p); null } catch (e: Exception) { e.message ?: "Fehler" }
+                        }
+                        Toast.makeText(this@PlaylistActivity, if (err == null) "Auftrag gesendet – wird auf dem Gerät von „$name“ entfernt" else "Senden fehlgeschlagen: $err", Toast.LENGTH_LONG).show()
+                    }
+                }.setNegativeButton("Abbrechen") { _, _ -> personMenu(p) }.show()
+        }
+        val code = p.optString("code")
+        if (code.isNotBlank()) { go(code); return }
+        val input = EditText(this).apply {
+            hint = "PT-XXXX-XXXX"; isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+        }
+        AlertDialog.Builder(this).setTitle("Gerätecode von „$name“").setView(input)
+            .setPositiveButton("Weiter") { _, _ ->
+                val c = Remote.normalize(input.text.toString())
+                if (c == null) Toast.makeText(this, "Gerätecode ungültig", Toast.LENGTH_SHORT).show() else go(c)
+            }.setNegativeButton("Abbrechen", null).show()
+    }
+
     private fun personMenu(p: JSONObject) {
         val code = p.optString("code")
         val opts = ArrayList<Pair<String, () -> Unit>>()
@@ -263,6 +293,7 @@ class PlaylistActivity : Activity() {
                 .setNeutralButton("Ändern") { _, _ -> pickPersonGroups(p) }.show()
         })
         opts.add("ℹ️ Konto prüfen (Ablauf, Verbindungen)" to { checkAccount(p) })
+        opts.add("🚫 Zugang auf seinem Gerät entfernen" to { removeFromDevice(p) })
         opts.add("📱 Mit dem iPhone bearbeiten" to { personByPhone(p) })
         opts.add("✏️ Zugangsdaten am Fernseher bearbeiten" to { editPerson(p) })
         opts.add("📋 Zugangsdaten anzeigen" to {
