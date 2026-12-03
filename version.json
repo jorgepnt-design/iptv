@@ -1,6 +1,6 @@
 {
-  "versionCode": 123,
-  "versionName": "3.11",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/d2758f71904f6ec95d7fba9094e60e910746ab09/pintotv.apk",
-  "notes": "• Playlists: „✎ Bearbeiten“ und „✕ Löschen“ fragen jetzt, welche Playlist gemeint ist – vorher wurde manchmal die falsche (z. B. pro statt Sltv) geöffnet"
+  "versionCode": 125,
+  "versionName": "3.13",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/ce3f58f2da9b5a546a5430002c1a21dffad053e2/pintotv.apk",
+  "notes": "• Behebt „App reagiert nicht“ beim Umschalten: Einstellungen werden jetzt im Hintergrund gespeichert, ohne die Bedienung warten zu lassen\n• Vorladen von Filmen/Serien/anderen Playlists läuft mit niedriger Priorität und kleinen Pausen – Bild und Fernbedienung bleiben flüssig"
 }
