@@ -1,6 +1,6 @@
 {
-  "versionCode": 125,
-  "versionName": "3.13",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/ce3f58f2da9b5a546a5430002c1a21dffad053e2/pintotv.apk",
-  "notes": "• Behebt „App reagiert nicht“ beim Umschalten: Einstellungen werden jetzt im Hintergrund gespeichert, ohne die Bedienung warten zu lassen\n• Vorladen von Filmen/Serien/anderen Playlists läuft mit niedriger Priorität und kleinen Pausen – Bild und Fernbedienung bleiben flüssig"
+  "versionCode": 126,
+  "versionName": "3.14",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/40aa6ca0c4bbc3f6456166ba7ace34749806724d/pintotv.apk",
+  "notes": "• Verwaltung: neuer Punkt „🚫 Zugang auf seinem Gerät entfernen“ – löscht die geschickte Playlist per Gerätecode wieder vom Fernseher des anderen\n• PintoTV schaut alle 10 Minuten nach solchen Aufträgen"
 }
