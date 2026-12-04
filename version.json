@@ -1,6 +1,6 @@
 {
-  "versionCode": 126,
-  "versionName": "3.14",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/40aa6ca0c4bbc3f6456166ba7ace34749806724d/pintotv.apk",
-  "notes": "• Verwaltung: neuer Punkt „🚫 Zugang auf seinem Gerät entfernen“ – löscht die geschickte Playlist per Gerätecode wieder vom Fernseher des anderen\n• PintoTV schaut alle 10 Minuten nach solchen Aufträgen"
+  "versionCode": 127,
+  "versionName": "3.15",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/62397ae8a583eb8d97d646941196464099af3d6e/pintotv.apk",
+  "notes": "Ladeanzeige blockiert das Bild nicht mehr; Zurück bricht das Laden ab"
 }
