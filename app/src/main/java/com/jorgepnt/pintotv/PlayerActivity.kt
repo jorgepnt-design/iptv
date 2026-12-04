@@ -85,6 +85,7 @@ class PlayerActivity : Activity() {
     private var lastBack = 0L
     private var digits = ""
     private var loading = false
+    private var loadJob: kotlinx.coroutines.Job? = null
 
     // ---------- Lebenszyklus ----------
 
@@ -380,6 +381,7 @@ class PlayerActivity : Activity() {
     private fun load(force: Boolean, stay: Boolean = false) {
         val p = store.active() ?: return
         val samePl = playlist?.id == p.id
+        val prevPl = playlist
         // „Aktualisieren“: nur das, was du unter „Was aktualisieren?“ gewählt hast
         val tvForce = force && store.getString("upd_tv", "1") == "1"
         if (force) {
@@ -390,20 +392,42 @@ class PlayerActivity : Activity() {
         playlist = p
         loading = true
         hideStatus()
-        showLoading(if (force && store.playlists().size > 1) "Alle Playlists werden aktualisiert – zuerst „${p.name}“" else if (force) "„${p.name}“ wird aktualisiert" else "„${p.name}“ wird geladen", "Starte …", -1)
-        scope.launch {
+        // läuft schon ein Sender und die Liste ist da: nur klein in der Ecke anzeigen, das Bild bleibt frei
+        val quiet = stay && current != null && Repo.channels.isNotEmpty()
+        val chip = findViewById<TextView>(R.id.epgChip)
+        if (quiet) { chip.visibility = View.VISIBLE; chip.text = "„${p.name}“ wird aktualisiert …" }
+        else showLoading(if (force && store.playlists().size > 1) "Alle Playlists werden aktualisiert – zuerst „${p.name}“" else if (force) "„${p.name}“ wird aktualisiert" else "„${p.name}“ wird geladen", "Starte …", -1)
+        loadJob?.cancel()
+        loadJob = scope.launch {
             try {
                 Repo.loadChannels(this@PlayerActivity, p, store.streamFormat, tvForce) { step, pct ->
-                    runOnUiThread { showLoading(null, step, pct) }
+                    runOnUiThread { if (quiet) chip.text = "${p.name}: $step" + (if (pct >= 0) " ($pct %)" else "") else showLoading(null, step, pct) }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                loading = false; hideLoading(); chip.visibility = View.GONE
+                return@launch
             } catch (e: Exception) {
                 loading = false
                 hideLoading()
+                chip.visibility = View.GONE
+                if (!samePl && prevPl != null && quiet) {
+                    // andere Playlist klappt nicht: bei der bisherigen bleiben
+                    store.activeId = prevPl.id; playlist = prevPl
+                    toast("„${p.name}“ lässt sich gerade nicht laden: ${e.message} – du bleibst bei „${prevPl.name}“")
+                    return@launch
+                }
+                if (samePl && Repo.channels.isNotEmpty()) {
+                    // alte Liste bleibt – nicht den ganzen Bildschirm blockieren
+                    toast("„${p.name}“ konnte nicht aktualisiert werden: ${e.message} – die bisherige Liste bleibt")
+                    if (force) preloadAll(true)
+                    return@launch
+                }
                 showStatus("Playlist konnte nicht geladen werden:\n${e.message}\n\nMenü → Playlists → Playlist lang drücken → Player-Kennung wählen")
                 return@launch
             }
             loading = false
             hideLoading()
+            if (quiet) chip.visibility = View.GONE
             hideStatus()
             store.migrateFavorites(p.id, Repo.channels)
             if (tvForce) {
@@ -2156,7 +2180,20 @@ class PlayerActivity : Activity() {
     private var lastPreviewAt = 0L
     private val centerKeys = setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER)
 
+    /** Zurück während der großen Ladeanzeige: Laden abbrechen, bisherige Liste bleibt */
+    private fun cancelLoadIfShown(e: KeyEvent): Boolean {
+        if (e.action != KeyEvent.ACTION_DOWN || (e.keyCode != KeyEvent.KEYCODE_BACK && e.keyCode != KeyEvent.KEYCODE_ESCAPE)) return false
+        if (!loading || findViewById<View>(R.id.loadPane).visibility != View.VISIBLE) return false
+        loadJob?.cancel()
+        loading = false
+        hideLoading()
+        toast("Laden abgebrochen")
+        if (Repo.channels.isEmpty()) showStatus("Laden abgebrochen.\n\nMenü → Aktualisieren, um es erneut zu versuchen")
+        return true
+    }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (cancelLoadIfShown(e)) return true
         val code = e.keyCode
         // der OK-Druck, der die Liste öffnet, darf dort nichts auslösen (kein Favorit durch Halten)
         if (swallowCenter && code in centerKeys) {

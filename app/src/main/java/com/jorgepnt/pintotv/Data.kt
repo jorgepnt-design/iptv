@@ -458,6 +458,9 @@ object Http {
     private fun ua() = threadUA.get() ?: UA
 
     /** onBytes(gelesen, gesamt) – gesamt ist −1, wenn der Server keine Größe nennt */
+    /** kürzere Wartezeit für kleine Abfragen (Anmeldung), damit es nicht ewig hängt */
+    val readTimeout = ThreadLocal<Int>()
+
     fun open(url: String, onBytes: ((Long, Long) -> Unit)? = null): InputStream {
         var u = url
         var hops = 0
@@ -465,7 +468,7 @@ object Http {
             val c = URL(u).openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 15000
-            c.readTimeout = 90000
+            c.readTimeout = readTimeout.get() ?: 90000
             c.setRequestProperty("User-Agent", ua())
             c.setRequestProperty("Accept-Encoding", "gzip")
             val code = try { c.responseCode } catch (e: java.net.SocketTimeoutException) {
@@ -622,6 +625,7 @@ object Xtream {
         val p = normalize(p0)
         val b = base(p.server)
         progress?.invoke("Anmeldung beim Server …", -1)
+        Http.readTimeout.set(20000)
         try {
             val info = JSONObject(Http.text("$b/player_api.php?${auth(p)}")).optJSONObject("user_info")
             if (info != null) {
@@ -629,7 +633,7 @@ object Xtream {
                 lastMax.set(info.optString("max_connections").toIntOrNull() ?: 0)
             }
         } catch (e: org.json.JSONException) { }
-        val catsTxt = Http.text("$b/player_api.php?${auth(p)}&action=get_live_categories")
+        val catsTxt = try { Http.text("$b/player_api.php?${auth(p)}&action=get_live_categories") } finally { Http.readTimeout.set(null) }
         val cats = try { JSONArray(catsTxt) } catch (e: Exception) {
             throw IOException("Anmeldung fehlgeschlagen – Server, Benutzer oder Passwort prüfen")
         }
