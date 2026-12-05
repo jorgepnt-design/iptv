@@ -138,10 +138,9 @@ class ChannelAdapter(
             h.progress.visibility = View.VISIBLE
             h.progress.progress = Fmt.progress(cur, now)
         } else {
-            // ohne Programm: Platz frei lassen, damit alle Zeilen gleich aussehen (Name immer oben)
-            h.now.text = ""
-            h.now.visibility = View.INVISIBLE
-            h.progress.visibility = View.INVISIBLE
+            // ohne Programm: Name mittig in der Zeile
+            h.now.visibility = View.GONE
+            h.progress.visibility = View.GONE
         }
         h.itemView.isActivated = c.url == playingUrl
         h.itemView.setOnFocusChangeListener { v, f -> Focus.pop(v, f); if (f) onFocus(c) }
