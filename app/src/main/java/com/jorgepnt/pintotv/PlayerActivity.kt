@@ -93,6 +93,7 @@ class PlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_player)
+        window.decorView.post { Icons.warm(this, listOf(R.drawable.ic_m_download,R.drawable.ic_m_dvr,R.drawable.ic_m_folder,R.drawable.ic_m_globe,R.drawable.ic_m_grid,R.drawable.ic_m_history,R.drawable.ic_m_list,R.drawable.ic_m_movie,R.drawable.ic_m_pause,R.drawable.ic_m_people,R.drawable.ic_m_play,R.drawable.ic_m_playlist,R.drawable.ic_m_power,R.drawable.ic_m_record,R.drawable.ic_m_refresh,R.drawable.ic_m_search,R.drawable.ic_m_series,R.drawable.ic_m_sort,R.drawable.ic_m_star,R.drawable.ic_m_stop,R.drawable.ic_m_swap,R.drawable.ic_m_tune,R.drawable.ic_m_tv,R.drawable.ic_m_volume, R.drawable.count_bg)) }
         // Beschreibung: nur so viele Zeilen, wie in den freien Platz passen, Rest endet mit „…“ (nicht abgeschnitten)
         findViewById<TextView>(R.id.detailDesc).addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val tv = v as TextView

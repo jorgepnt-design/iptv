@@ -9,6 +9,19 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 
+/** Zwischenspeicher für Symbole: einmal aus der App lesen, danach nur noch kopieren */
+object Icons {
+    private val cache = HashMap<Int, android.graphics.drawable.Drawable.ConstantState>()
+    fun get(c: android.content.Context, id: Int): android.graphics.drawable.Drawable? {
+        cache[id]?.let { return it.newDrawable(c.resources).mutate() }
+        val d = c.getDrawable(id) ?: return null
+        d.constantState?.let { cache[id] = it }
+        return d
+    }
+    /** beim Start im Hintergrund vorladen */
+    fun warm(c: android.content.Context, ids: List<Int>) { ids.forEach { runCatching { get(c, it) } } }
+}
+
 class TextItem(val label: String, val count: String = "", val header: String? = null, val icon: Int = 0)
 
 /** Liste für Menü, Gruppen und Playlists */
@@ -46,11 +59,16 @@ class TextAdapter(
         val it = items[pos]
         if (wrap) { h.label.maxLines = 4; h.label.ellipsize = null; h.label.textSize = 15f }
         h.label.text = it.label
-        if (it.icon != 0) { h.icon.setImageResource(it.icon); h.icon.visibility = View.VISIBLE } else h.icon.visibility = View.GONE
+        if (it.icon != 0) {
+            // Symbol nur einmal laden und danach aus dem Zwischenspeicher nehmen (kein XML-Lesen bei jedem Scrollen)
+            if (h.icon.tag != it.icon) { h.icon.setImageDrawable(Icons.get(h.icon.context, it.icon)); h.icon.tag = it.icon }
+            h.icon.visibility = View.VISIBLE
+        } else h.icon.visibility = View.GONE
         h.count.text = it.count
         // Zahl als kleines Kästchen, Pfeile/leer ohne Kästchen
         h.count.visibility = if (it.count.isEmpty()) View.GONE else View.VISIBLE
-        h.count.background = if (it.count.any { c -> c.isDigit() }) h.count.context.getDrawable(R.drawable.count_bg) else null
+        val box = it.count.any { c -> c.isDigit() }
+        if ((h.count.tag == true) != box) { h.count.background = if (box) Icons.get(h.count.context, R.drawable.count_bg) else null; h.count.tag = box }
         h.header.visibility = if (it.header != null) View.VISIBLE else View.GONE
         h.header.text = it.header ?: ""
         h.itemView.isActivated = pos == activePos
