@@ -1,6 +1,6 @@
 {
-  "versionCode": 127,
-  "versionName": "3.15",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/62397ae8a583eb8d97d646941196464099af3d6e/pintotv.apk",
-  "notes": "Ladeanzeige blockiert das Bild nicht mehr; Zurück bricht das Laden ab"
+  "versionCode": 128,
+  "versionName": "3.16",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/f1659e8b336f4155b9b1359c0ca65c01ea207a99/pintotv.apk",
+  "notes": "Kein Hängen mehr beim Scrollen durch Menü und Gruppen"
 }
