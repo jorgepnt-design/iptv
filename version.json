@@ -1,6 +1,6 @@
 {
-  "versionCode": 130,
-  "versionName": "3.18",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/4ab5d9b359d38f29d219868a099b32769dd02a6b/pintotv.apk",
-  "notes": "Senderzeilen sehen jetzt alle gleich aus"
+  "versionCode": 131,
+  "versionName": "3.19",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/e4075989bb9dbd966bd343c16c6b35de2b233936/pintotv.apk",
+  "notes": "Sendername ohne Programm wieder mittig"
 }
