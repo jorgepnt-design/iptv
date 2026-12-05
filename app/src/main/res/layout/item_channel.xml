@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="66dp"
+    android:layout_height="58dp"
     android:layout_marginVertical="1dp"
     android:background="@drawable/item_bg"
     android:focusable="true"
@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:duplicateParentState="true"
         android:textColor="@color/row_text2"
-        android:textSize="15sp" />
+        android:textSize="13sp" />
 
     <FrameLayout
         android:layout_width="76dp"
@@ -56,7 +56,7 @@
             android:maxLines="2"
             android:duplicateParentState="true"
             android:textColor="@color/row_text"
-            android:textSize="17sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
@@ -67,7 +67,7 @@
             android:maxLines="1"
             android:duplicateParentState="true"
             android:textColor="@color/row_text2"
-            android:textSize="15sp" />
+            android:textSize="13sp" />
 
         <ProgressBar
             android:id="@+id/progress"

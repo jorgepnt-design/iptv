@@ -192,10 +192,12 @@ class VodActivity : Activity() {
 
     /** im Live-TV gewählte Länder je Playlist (null = alle) */
     private var liveAllowed: Map<String, Set<String>?> = emptyMap()
+    private var shownNow: Set<String> = emptySet()
 
     /** Kategorie ausgeblendet: selbst ausgeblendet oder Land im Live-TV abgewählt (ohne Land bleibt sichtbar) */
     private fun isHidden(p: Playlist, name: String, hid: Set<String>): Boolean {
         if (name in hid) return true
+        if (name in shownNow) return false   // selbst angehakt: immer zeigen
         val allowed = liveAllowed[p.id] ?: return false
         val c = catCode[p.id + "\u0001" + name] ?: Countries.code(name)
         return c != "?" && c !in allowed
@@ -231,9 +233,14 @@ class VodActivity : Activity() {
         if (catalog.categories.isEmpty()) return
         val names = catalog.categories.map { it.name }
         val countByName = catalog.categories.associate { c -> c.name to catalog.items.count { it.categoryId == c.id } }
-        Dialogs.manageGroups(this, names, { countByName[it] ?: 0 }, store.hiddenGroups(hiddenKey(p)),
+        // was gerade wirklich zu sehen ist, als Haken vorbelegen (auch Länder-Filter aus dem Live-TV berücksichtigen)
+        val hidNow = store.hiddenGroups(hiddenKey(p))
+        shownNow = store.shownGroups(hiddenKey(p))
+        val effHidden = names.filter { isHidden(p, it, hidNow) }.toSet()
+        Dialogs.manageGroups(this, names, { countByName[it] ?: 0 }, effHidden,
             (if (series) "Serien" else "Filme") + if (parts.size > 1) " · ${p.name}" else "") { hide ->
             store.setHiddenGroups(hiddenKey(p), hide)
+            store.setShownGroups(hiddenKey(p), names.filter { it !in hide }.toSet())
             shownCat = null
             buildCats()
             showCat(catKeys.firstOrNull { it == "" } ?: catKeys.first())
@@ -264,6 +271,7 @@ class VodActivity : Activity() {
             val hk = hiddenKey(p)
             store.applyAllowedCountries(hk, catalog.categories.map { it.name })
             val hid = store.hiddenGroups(hk)
+            shownNow = store.shownGroups(hk)
             val hiddenIds = catalog.categories.filter { isHidden(p, it.name, hid) }.map { it.id }.toSet()
             val v = if (hiddenIds.isEmpty()) catalog.items else catalog.items.filter { it.categoryId !in hiddenIds }
             vis.addAll(v)

@@ -375,6 +375,9 @@ class Store(ctx: Context) {
 
     fun hiddenGroups(pid: String): Set<String> = sp.getStringSet("hidden_$pid", emptySet())!!.toSet()
     fun setHiddenGroups(pid: String, groups: Set<String>) = sp.edit().putStringSet("hidden_$pid", groups).apply()
+    /** Kategorien, die du selbst mit Haken angezeigt haben willst – gelten auch dann, wenn das Land im Live-TV abgewählt ist */
+    fun shownGroups(pid: String): Set<String> = sp.getStringSet("shown_$pid", emptySet())!!.toSet()
+    fun setShownGroups(pid: String, groups: Set<String>) = sp.edit().putStringSet("shown_$pid", groups).apply()
 
     fun recents(pid: String): List<String> {
         val a = JSONArray(sp.getString("recent_$pid", "[]"))
