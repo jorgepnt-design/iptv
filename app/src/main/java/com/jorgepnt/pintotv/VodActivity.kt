@@ -258,7 +258,7 @@ class VodActivity : Activity() {
         val hasDate = l.any { it.added > 0 }
         return l.sortedByDescending { if (hasDate) it.added else (it.id.toLongOrNull() ?: 0L) }.take(200)
     }
-    private val sortedCache = HashMap<String, List<VodItem>>()
+    private val sortedCache = java.util.concurrent.ConcurrentHashMap<String, List<VodItem>>()
 
     private fun buildCats() {
         val multi = parts.size > 1
@@ -423,16 +423,33 @@ class VodActivity : Activity() {
         shownCat = null
         buildCats()
         showCat(if (cat in catKeys) cat else "")
-        val n = gridAdapter.itemCount
-        if (n == 0) Toast.makeText(this, "Keine Treffer – Filter lockern", Toast.LENGTH_LONG).show()
-        focusGrid()
+        scope.launch {
+            catJob?.join()
+            if (gridAdapter.itemCount == 0) Toast.makeText(this@VodActivity, "Keine Treffer – Filter lockern", Toast.LENGTH_LONG).show()
+            focusGrid()
+        }
     }
+
+    private var catJob: kotlinx.coroutines.Job? = null
 
     private fun showCat(cat: String) {
         if (cat == shownCat) return
         shownCat = cat
-        val l = itemsOf(cat)
+        catJob?.cancel()
+        val cached = sortedCache[cat]
+        if (cached != null) { showCatItems(cat, cached); return }
+        // große Listen (z. B. „Alle“ nach Name) im Hintergrund sortieren – die Bedienung bleibt flüssig
+        catJob = scope.launch {
+            val l = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { itemsOf(cat) }
+            if (shownCat == cat) showCatItems(cat, l)
+        }
+    }
+
+    private var focusWhenReady = false
+
+    private fun showCatItems(cat: String, l: List<VodItem>) {
         gridAdapter.items = l
+        if (focusWhenReady) grid.post { focusGrid() }
         grid.scrollToPosition(0)
         catAdapter.activePos = catKeys.indexOf(cat)
         val lab = catLabels.getOrNull(catKeys.indexOf(cat)) ?: ""
@@ -525,7 +542,9 @@ class VodActivity : Activity() {
     }
 
     private fun focusGrid() {
+        if (catJob?.isActive == true) { focusWhenReady = true; return }
         if (gridAdapter.itemCount == 0) return
+        focusWhenReady = false
         grid.scrollToPosition(0)
         grid.post { grid.findViewHolderForAdapterPosition(0)?.itemView?.requestFocus() }
     }
