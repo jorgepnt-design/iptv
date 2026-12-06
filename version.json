@@ -1,6 +1,6 @@
 {
-  "versionCode": 131,
-  "versionName": "3.19",
-  "url": "https://github.com/jorgepnt-design/iptv/raw/e4075989bb9dbd966bd343c16c6b35de2b233936/pintotv.apk",
-  "notes": "Sendername ohne Programm wieder mittig"
+  "versionCode": 132,
+  "versionName": "3.20",
+  "url": "https://github.com/jorgepnt-design/iptv/raw/baa1b0a951381d6497dfeae58b27a7a3bb50f4ea/pintotv.apk",
+  "notes": "Kein Hängen mehr beim Öffnen von Filmen/Serien"
 }
