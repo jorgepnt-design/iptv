@@ -477,7 +477,8 @@ function attach(v, url, opt = {}) {
   v.onerror = () => msg(opt.vod && /\.(mkv|avi)$/i.test(url) && nativeHls() ? 'Dieses Format (' + url.split('.').pop() + ') kann Safari leider nicht abspielen.' : 'Kann nicht abgespielt werden.');
   // Windows-Programm: Live-TV direkt als TS (wie auf dem Fernseher)
   if (opt.live && DESKTOP && attachTs(v, url.replace(/\.m3u8$/, '.ts'), opt)) return;
-  if (isHls && !nativeHls() && window.Hls && Hls.isSupported()) {
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isHls && !iOS && window.Hls && Hls.isSupported()) {
     hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
@@ -487,7 +488,11 @@ function attach(v, url, opt = {}) {
       msg('Sender nicht erreichbar (' + (d.details || d.type) + ')');
     });
     hls.loadSource(target); hls.attachMedia(v);
-  } else v.src = target;
+  } else {
+    v.src = target;
+    // liefert der Anbieter statt HLS einen TS-Strom: auf TS-Wiedergabe umschalten
+    if (opt.live && !opt.triedTs) v.onerror = () => { if (!attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) msg('Kann nicht abgespielt werden.'); };
+  }
   if (opt.start) v.addEventListener('loadedmetadata', () => { try { v.currentTime = opt.start; } catch {} }, { once: true });
   v.play().catch(() => {});
 }
