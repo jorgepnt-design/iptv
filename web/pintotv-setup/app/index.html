@@ -13,6 +13,7 @@
 <link rel="icon" href="/app/icon-192.png">
 <title>PintoTV</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js"></script>
 <style>
 :root{--bg:#0E1014;--p1:#161A22;--p2:#1E2330;--line:#262C3A;--t1:#fff;--t2:#9AA3B5;--acc:#4C8DFF;--ok:#5BE08A;--err:#FF6B6B;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -264,7 +265,10 @@ const C = {
 };
 
 /* ---------------- Anbieter ---------------- */
-const px = (u, ua) => `${PROXY}?u=${encodeURIComponent(u)}${ua ? '&ua=' + encodeURIComponent(ua) : ''}`;
+// Windows-Programm: holt alles direkt (von zuhause), im Browser über die Weiterleitung
+const DESKTOP = !!window.pintoDesktop;
+const px = (u, ua) => DESKTOP ? u : `${PROXY}?u=${encodeURIComponent(u)}${ua ? '&ua=' + encodeURIComponent(ua) : ''}`;
+const uaHdr = (ua) => DESKTOP && ua ? { headers: { 'x-pinto-ua': ua } } : {};
 const plUa = (p) => S.get('ua_' + p.id) || '';
 const base = (s) => { s = String(s || '').trim().replace(/\/+$/, ''); if (!/^https?:\/\//i.test(s)) s = 'http://' + s; try { const u = new URL(s); return u.protocol + '//' + u.host; } catch { return s; } };
 function normPl(p) {
@@ -275,8 +279,8 @@ function normPl(p) {
   return p;
 }
 const api = (p, action, extra = '') => { p = normPl(p); return `${base(p.server)}/player_api.php?username=${encodeURIComponent(p.user)}&password=${encodeURIComponent(p.pass)}${action ? '&action=' + action : ''}${extra}`; };
-async function getJson(u, p) { const r = await fetch(px(u, p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.json(); }
-async function getText(u, p) { const r = await fetch(px(u, p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.text(); }
+async function getJson(u, p) { const r = await fetch(px(u, p && plUa(p)), uaHdr(p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.json(); }
+async function getText(u, p) { const r = await fetch(px(u, p && plUa(p)), uaHdr(p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.text(); }
 const playlists = () => S.json('playlists', []);
 const cache = {};
 
@@ -430,8 +434,36 @@ function toggleFav(c) {
 }
 
 /* ---------------- Abspielen ---------------- */
-let hls = null;
-function stopVideo(v) { if (hls) { hls.destroy(); hls = null; } v.removeAttribute('src'); v.load(); }
+let hls = null, mts = null, mtsRetry = null;
+function stopVideo(v) {
+  clearTimeout(mtsRetry);
+  if (hls) { hls.destroy(); hls = null; }
+  if (mts) { try { mts.destroy(); } catch {} mts = null; }
+  v.removeAttribute('src'); v.load();
+}
+/** Live-Sender als MPEG-TS (so liefern viele Anbieter) – mit automatischem Neuverbinden */
+function attachTs(v, url, opt) {
+  const msg = opt.msg || (() => {});
+  if (!window.mpegts || !mpegts.getFeatureList().mseLivePlayback) return false;
+  const ua = opt.pl ? plUa(opt.pl) : '';
+  let fails = 0;
+  const go = () => {
+    if (mts) { try { mts.destroy(); } catch {} }
+    mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: px(url, ua) }, { enableStashBuffer: false, liveBufferLatencyChasing: true, lazyLoad: false });
+    mts.attachMediaElement(v); mts.load();
+    const p = mts.play(); if (p && p.catch) p.catch(() => {});
+    let played = false; v.addEventListener('playing', () => { played = true; fails = 0; }, { once: true });
+    mts.on(mpegts.Events.ERROR, (type, detail, info) => {
+      fails++;
+      if (fails > 3) { msg(DESKTOP ? 'Sender nicht erreichbar (' + (info && info.code || detail) + ')' : 'Dieser Anbieter lässt den Abruf über das Internet nicht zu – bitte das PintoTV-Programm für Windows nutzen (Einstellungen).'); return; }
+      msg('Verbindung unterbrochen – neu verbinden …'); clearTimeout(mtsRetry); mtsRetry = setTimeout(go, 2500);
+    });
+    mts.on(mpegts.Events.LOADING_COMPLETE, () => { clearTimeout(mtsRetry); mtsRetry = setTimeout(go, 500); });
+  };
+  msg('Wird geladen …'); v.onplaying = () => msg(''); v.onerror = null;
+  go();
+  return true;
+}
 const nativeHls = () => !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
 function attach(v, url, opt = {}) {
   stopVideo(v);
@@ -443,9 +475,17 @@ function attach(v, url, opt = {}) {
   msg('Wird geladen …');
   v.onplaying = () => msg('');
   v.onerror = () => msg(opt.vod && /\.(mkv|avi)$/i.test(url) && nativeHls() ? 'Dieses Format (' + url.split('.').pop() + ') kann Safari leider nicht abspielen.' : 'Kann nicht abgespielt werden.');
+  // Windows-Programm: Live-TV direkt als TS (wie auf dem Fernseher)
+  if (opt.live && DESKTOP && attachTs(v, url.replace(/\.m3u8$/, '.ts'), opt)) return;
   if (isHls && !nativeHls() && window.Hls && Hls.isSupported()) {
     hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
-    hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { msg('Sender nicht erreichbar (' + (d.details || d.type) + ')'); } });
+    hls.on(Hls.Events.ERROR, (_, d) => {
+      if (!d.fatal) return;
+      // manche Anbieter liefern statt HLS direkt einen TS-Strom
+      if (opt.live && d.type === 'networkError' && /manifest/i.test(d.details || '') && /\.m3u8$/.test(url) && !opt.triedTs) { hls.destroy(); hls = null; if (attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) return; }
+      if (opt.live && d.type === 'mediaError' || /manifestParsingError|manifestIncompatible/i.test(d.details || '')) { hls.destroy(); hls = null; if (!opt.triedTs && attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) return; }
+      msg('Sender nicht erreichbar (' + (d.details || d.type) + ')');
+    });
     hls.loadSource(target); hls.attachMedia(v);
   } else v.src = target;
   if (opt.start) v.addEventListener('loadedmetadata', () => { try { v.currentTime = opt.start; } catch {} }, { once: true });
@@ -457,7 +497,7 @@ function playLive(c) {
   tv.playing = c;
   $('#stage').classList.remove('empty');
   const v = $('#video');
-  attach(v, c.url, { pl: p, msg: (m) => { $('#vmsg').textContent = m; } });
+  attach(v, c.url, { pl: p, live: true, msg: (m) => { $('#vmsg').textContent = m; } });
   const rec = (S.json('recent_' + p.id, []) || []).filter((u) => u.replace(/\.(ts|m3u8)$/, '') !== c.key);
   rec.unshift(c.url.replace(/\.m3u8$/, '.ts')); S.set('recent_' + p.id, JSON.stringify(rec.slice(0, 30)));
   $('#info').innerHTML = `<h2>${esc(c.name)}</h2><div class="sub">${esc(C.bare(c.group))} · ${esc(p.name)}</div><div class="epg" id="epg"></div>`;
@@ -650,6 +690,10 @@ function renderSet() {
     <h2>👁 Gruppen ein-/ausblenden</h2>
     <p>Welche Live-TV-Gruppen der aktuellen Playlist angezeigt werden – gilt auch auf dem Fernseher.</p>
     <div class="btns"><button id="gMan">Gruppen auswählen</button></div>
+    ${DESKTOP ? '' : `<h2>💻 Windows-Programm</h2>
+    <p>Viele Anbieter sperren den Abruf über das Internet. Das PintoTV-Programm für Windows holt das Bild direkt bei dir zuhause – wie der Fernseher – und gleicht genauso ab.</p>
+    <div class="btns"><a class="pri" style="text-decoration:none;color:#fff;background:var(--acc);padding:10px 14px;border-radius:10px;font-weight:700" href="https://github.com/jorgepnt-design/iptv/releases/latest/download/PintoTV-Windows.zip">⬇ PintoTV für Windows laden</a></div>
+    <p style="font-size:13px">ZIP entpacken (Rechtsklick → Alle extrahieren), dann <b>PintoTV.exe</b> starten. Beim ersten Start warnt Windows evtl. („Computer wurde geschützt“) → „Weitere Informationen“ → „Trotzdem ausführen“.</p>`}
     <h2>📱 Als App installieren</h2>
     <p><b>iPhone:</b> In Safari unten auf „Teilen“ tippen → „Zum Home-Bildschirm“.<br><b>Laptop (Chrome/Edge):</b> Rechts in der Adressleiste auf das Symbol „App installieren“ klicken.</p>
     <p style="font-size:13px">Hinweis: Sender werden über pintotv-setup.vercel.app durchgereicht, weil die Anbieter meist kein https anbieten. Manche Formate (z. B. MKV-Filme) kann Safari nicht abspielen.</p>`;

@@ -1,0 +1,10 @@
+{
+  "name": "pintotv",
+  "productName": "PintoTV",
+  "version": "1.0.0",
+  "description": "PintoTV für Windows",
+  "main": "main.js",
+  "author": "Jorge Pinto",
+  "license": "UNLICENSED",
+  "private": true
+}
