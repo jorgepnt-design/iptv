@@ -449,9 +449,9 @@ function attachTs(v, url, opt) {
   let fails = 0;
   const go = () => {
     if (mts) { try { mts.destroy(); } catch {} }
-    mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: px(url, ua) }, { enableStashBuffer: false, liveBufferLatencyChasing: true, lazyLoad: false });
+    mts = mpegts.createPlayer({ type: 'mpegts', isLive: true, url: px(url, ua) }, { enableStashBuffer: true, stashInitialSize: 1024 * 1024, liveBufferLatencyChasing: false, lazyLoad: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 60, autoCleanupMinBackwardDuration: 30, fixAudioTimestampGap: true });
     mts.attachMediaElement(v); mts.load();
-    const p = mts.play(); if (p && p.catch) p.catch(() => {});
+    v.addEventListener('canplay', () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); }, { once: true });
     let played = false; v.addEventListener('playing', () => { played = true; fails = 0; }, { once: true });
     mts.on(mpegts.Events.ERROR, (type, detail, info) => {
       fails++;
@@ -476,10 +476,9 @@ function attach(v, url, opt = {}) {
   v.onplaying = () => msg('');
   v.onerror = () => msg(opt.vod && /\.(mkv|avi)$/i.test(url) && nativeHls() ? 'Dieses Format (' + url.split('.').pop() + ') kann Safari leider nicht abspielen.' : 'Kann nicht abgespielt werden.');
   // Windows-Programm: Live-TV direkt als TS (wie auf dem Fernseher)
-  if (opt.live && DESKTOP && attachTs(v, url.replace(/\.m3u8$/, '.ts'), opt)) return;
   const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (isHls && !iOS && window.Hls && Hls.isSupported()) {
-    hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
+    hls = new Hls({ maxBufferLength: 40, maxMaxBufferLength: 90, liveSyncDurationCount: 4, liveMaxLatencyDurationCount: 12, backBufferLength: 30, enableWorker: true, lowLatencyMode: false, manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 6 });
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
       // manche Anbieter liefern statt HLS direkt einen TS-Strom
