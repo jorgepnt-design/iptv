@@ -106,7 +106,11 @@ main{flex:1;min-height:0;display:flex}
   #stage .info{display:none}
   #groups{width:100%;flex:none;max-height:none;border:0;order:1;display:none}
   #chans{width:100%;flex:1;border:0;order:2}
-  #gsel{display:block!important;margin:8px 12px}
+  #gsel{display:block!important;margin:8px 12px;width:calc(100% - 24px);max-width:calc(100% - 24px)}
+  html,body{overflow-x:hidden}
+  #tv>*{min-width:0;max-width:100%}
+  .vodtop select{min-width:0;max-width:100%;flex:1}
+  .vodtop .vq{flex-basis:100%}
   #stage.empty{display:none}
   .vodbody{flex-direction:column}
   .vodcats{display:none}
