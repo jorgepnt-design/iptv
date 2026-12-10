@@ -312,10 +312,17 @@ class Store(ctx: Context) {
     fun resumeHashes(): Set<Int> = sp.all.keys.asSequence().filter { it.startsWith("pos_") }
         .mapNotNull { it.removePrefix("pos_").toIntOrNull() }.toHashSet()
 
+    /** Titel zum gemerkten Film – damit iPhone/Laptop „Weiterschauen“ anzeigen können */
+    fun setResumeInfo(url: String, title: String, pid: String?) {
+        val k = "resinfo_" + url.hashCode()
+        val v = JSONObject().put("title", title).put("url", url).put("pid", pid ?: "").toString()
+        if (sp.getString(k, null) != v) sp.edit().putString(k, v).apply()
+    }
+
     fun resumeDur(url: String): Long = sp.getLong("dur_" + url.hashCode(), 0)
     fun setResumePos(url: String, ms: Long, dur: Long) {
         val e = sp.edit()
-        if (ms <= 0) e.remove("pos_" + url.hashCode()).remove("dur_" + url.hashCode())
+        if (ms <= 0) e.remove("pos_" + url.hashCode()).remove("dur_" + url.hashCode()).remove("resinfo_" + url.hashCode())
         else e.putLong("pos_" + url.hashCode(), ms).putLong("dur_" + url.hashCode(), dur)
         e.apply()
     }

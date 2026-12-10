@@ -878,9 +878,11 @@ class PlaylistActivity : Activity() {
                 "🗂 Automatische Sicherungen (wöchentlich)",
                 "🌐 Fern-Einrichtung: Gerätecode anzeigen",
                 "📤 Meine Einrichtung an Gerätecode senden",
-                "👥 Verwaltung: Freunde & Familie"
+                "👥 Verwaltung: Freunde & Familie",
+                "🔄 iPhone & Laptop: synchronisieren"
             )) { _, w ->
                 when (w) {
+                    7 -> syncMenu()
                     6 -> showPeople()
                     4 -> showDeviceCode()
                     5 -> sendToCode()
@@ -898,6 +900,73 @@ class PlaylistActivity : Activity() {
                         .setPositiveButton("OK", null).show()
                 }
             }.show()
+    }
+
+    // ---------- Synchronisieren mit iPhone / Laptop ----------
+
+    private fun syncMenu() {
+        val code = Sync.code()
+        if (code == null) {
+            AlertDialog.Builder(this).setTitle("🔄 iPhone & Laptop")
+                .setMessage("PintoTV gibt es jetzt auch im Browser für iPhone und Laptop. Playlists, Favoriten, ausgeblendete Gruppen und „Weiterschauen“ werden zwischen allen Geräten abgeglichen.\n\n" +
+                    "Ist das dein erstes Gerät, wähle „Neu einrichten“. Hast du schon einen Sync-Code (z. B. vom iPhone), wähle „Code eingeben“.")
+                .setPositiveButton("Neu einrichten") { _, _ ->
+                    val c = Sync.newCode()
+                    runSync("Wird eingerichtet …", { Sync.start(c) }) { showSyncCode() }
+                }
+                .setNeutralButton("Code eingeben") { _, _ -> enterSyncCode() }
+                .setNegativeButton("Abbrechen", null).show()
+        } else showSyncCode()
+    }
+
+    private fun enterSyncCode() {
+        val input = android.widget.EditText(this).apply { hint = "PS-XXXX-XXXX-XXXX"; isSingleLine = true; inputType = android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS }
+        AlertDialog.Builder(this).setTitle("Sync-Code eingeben").setView(input)
+            .setPositiveButton("Verbinden") { _, _ ->
+                val c = Sync.normalize(input.text.toString())
+                if (c == null) { Toast.makeText(this, "Ungültiger Code", Toast.LENGTH_LONG).show(); return@setPositiveButton }
+                runSync("Wird verbunden …", { Sync.join(c) }) {
+                    Toast.makeText(this, "Verbunden – Daten übernommen", Toast.LENGTH_LONG).show()
+                    refresh()
+                    showSyncCode()
+                }
+            }.setNegativeButton("Abbrechen", null).show()
+    }
+
+    private fun <T> runSync(title: String, work: suspend () -> T, done: () -> Unit) {
+        val dlg = AlertDialog.Builder(this).setTitle(title).setMessage("Bitte kurz warten …").setCancelable(false).show()
+        scope.launch {
+            val err = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { work() }; null } catch (e: Exception) { e.message ?: "Fehler" }
+            dlg.dismiss()
+            if (err != null) AlertDialog.Builder(this@PlaylistActivity).setTitle("Hat nicht geklappt").setMessage(err).setPositiveButton("OK", null).show()
+            else done()
+        }
+    }
+
+    private fun showSyncCode() {
+        val code = Sync.code() ?: return
+        val url = Sync.WEB + "?k=" + code
+        val dp = resources.displayMetrics.density
+        val last = Sync.lastSync().takeIf { it > 0 }?.let { java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.GERMANY).format(java.util.Date(it)) }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
+            setPadding((20 * dp).toInt(), (10 * dp).toInt(), (20 * dp).toInt(), 0)
+            addView(ImageView(this@PlaylistActivity).apply { setImageBitmap(qr(url, 340)) }, LinearLayout.LayoutParams(340, 340))
+            addView(TextView(this@PlaylistActivity).apply {
+                text = "Sync-Code:  $code\n\nAuf dem iPhone: QR-Code mit der Kamera scannen.\nAm Laptop: ${Sync.WEB.removePrefix("https://")} öffnen und den Code eingeben.\n\n" +
+                    (if (last != null) "Zuletzt abgeglichen: $last" else "Noch nicht abgeglichen") + (Sync.lastError()?.let { "\n⚠ $it" } ?: "")
+                setTextColor(Color.parseColor("#B8C0CE")); textSize = 15f; setPadding(0, (12 * dp).toInt(), 0, 0)
+            })
+        }
+        AlertDialog.Builder(this).setTitle("🔄 iPhone & Laptop – synchronisiert").setView(box)
+            .setPositiveButton("Jetzt abgleichen") { _, _ -> runSync("Wird abgeglichen …", { Sync.run() }) { refresh(); Toast.makeText(this, "Abgeglichen", Toast.LENGTH_SHORT).show() } }
+            .setNeutralButton("Trennen") { _, _ ->
+                AlertDialog.Builder(this).setTitle("Synchronisieren beenden?")
+                    .setMessage("Dieser Fernseher gleicht dann nicht mehr ab. Deine Daten bleiben hier erhalten.")
+                    .setPositiveButton("Trennen") { _, _ -> Sync.stop(); Toast.makeText(this, "Getrennt", Toast.LENGTH_SHORT).show() }
+                    .setNegativeButton("Abbrechen", null).show()
+            }
+            .setNegativeButton("Schließen", null).show()
     }
 
     private fun showAutoBackups() {

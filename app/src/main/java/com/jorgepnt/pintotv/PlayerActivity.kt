@@ -184,8 +184,34 @@ class PlayerActivity : Activity() {
 
     private var stoppedForBackground = false
 
+    private val syncTick = Runnable { syncNow() }
+
+    /** mit iPhone/Laptop abgleichen (alle 2 Minuten, solange PintoTV offen ist) */
+    private fun syncNow() {
+        ui.removeCallbacks(syncTick)
+        if (Sync.code() == null) return
+        ui.postDelayed(syncTick, 2 * 60_000L)
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.run() } }
+    }
+
+    /** Änderungen von iPhone/Laptop übernommen: Listen neu aufbauen */
+    private fun onSynced(keys: Set<String>) {
+        if (isFinishing || isDestroyed) return
+        if ("playlists" in keys) { load(false, stay = true); return }
+        if (Repo.channels.isEmpty()) return
+        channelAdapter.favorites = store.favorites()
+        buildGroups()
+        if (viewingGroup !in groupKeys) viewingGroup = playingGroup.takeIf { it in groupKeys } ?: G_ALL
+        if (playingGroup !in groupKeys) playingGroup = G_ALL
+        zapList = channelsOf(playingGroup)
+        refreshGroupCounts()
+        channelAdapter.items = channelsOf(viewingGroup)
+    }
+
     override fun onResume() {
         super.onResume()
+        Sync.onChanged = { onSynced(it) }
+        syncNow()
         if (stoppedForBackground) { stoppedForBackground = false; current?.let { startStream(it) } }
     }
 
@@ -193,6 +219,8 @@ class PlayerActivity : Activity() {
      *  hängen bleiben, weil die Grafik noch auf das laufende Video wartet („bg anr“) */
     override fun onPause() {
         super.onPause()
+        ui.removeCallbacks(syncTick)
+        if (Sync.onChanged != null) Sync.onChanged = null
         if (isInMultiWindowMode) return
         if (tsMode) exitTimeshift(restart = false)
         if (Recorder.active) stopRecording()

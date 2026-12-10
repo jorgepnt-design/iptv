@@ -139,7 +139,7 @@ class VodPlayerActivity : Activity() {
         val d = player.duration
         val p = player.currentPosition
         if (d <= 0 || p < 5000) return
-        if (p > d * 0.95) store.setResumePos(url, 0, 0) else store.setResumePos(url, p, d)
+        if (p > d * 0.95) store.setResumePos(url, 0, 0) else { store.setResumePos(url, p, d); store.setResumeInfo(url, title, intent.getStringExtra("pid")) }
     }
 
     override fun onStart() { super.onStart(); ui.postDelayed(saver, 10000); player.playWhenReady = true }

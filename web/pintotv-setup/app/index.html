@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1014">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PintoTV">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="icon" href="/app/icon-192.png">
+<title>PintoTV</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<style>
+:root{--bg:#0E1014;--p1:#161A22;--p2:#1E2330;--line:#262C3A;--t1:#fff;--t2:#9AA3B5;--acc:#4C8DFF;--ok:#5BE08A;--err:#FF6B6B;--safe-b:env(safe-area-inset-bottom);--safe-t:env(safe-area-inset-top)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:15px}
+button{font:inherit;color:inherit;background:var(--p2);border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+button.pri{background:var(--acc);font-weight:700}
+button:disabled{opacity:.5}
+input,select{font:inherit;color:#fff;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.hide{display:none!important}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:14px;padding:calc(10px + var(--safe-t)) 16px 10px;background:var(--p1);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;white-space:nowrap}header h1 span{color:var(--acc)}
+nav.tabs{display:flex;gap:6px}
+nav.tabs button{background:transparent;color:var(--t2);font-weight:600;padding:8px 12px}
+nav.tabs button.on{background:var(--p2);color:#fff}
+#syncDot{margin-left:auto;color:var(--t2);font-size:13px;white-space:nowrap;cursor:pointer}
+main{flex:1;min-height:0;display:flex}
+.view{flex:1;min-height:0;display:none}.view.on{display:flex}
+/* Live-TV */
+#tv{gap:0}
+#groups{width:270px;overflow:auto;border-right:1px solid var(--line);background:var(--p1)}
+#chans{width:400px;overflow:auto;border-right:1px solid var(--line)}
+#stage{flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto}
+.row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #1a1f2a;cursor:pointer}
+.row:hover{background:#1b2030}.row.on{background:#22345c}
+.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .c{color:var(--t2);font-size:12px;background:var(--p2);border-radius:9px;padding:2px 8px}
+.hd{padding:14px 14px 6px;color:var(--t2);font-size:12px;font-weight:700;letter-spacing:.5px}
+.ch .logo{width:56px;height:36px;border-radius:7px;background:#232938;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden;font-size:12px;color:var(--t2);font-weight:700}
+.ch .logo img{max-width:100%;max-height:100%;object-fit:contain}
+.ch .num{width:42px;color:var(--t2);font-size:12px;flex:none}
+.ch .star{background:none;padding:6px;color:#58627a;font-size:18px}.ch .star.on{color:#FFC94D}
+.ch .meta{flex:1;min-width:0}.ch .meta .n{display:block}.ch .meta .e{display:block;color:var(--t2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vbox{position:relative;background:#000;aspect-ratio:16/9;width:100%}
+.vbox video{width:100%;height:100%;background:#000;display:block}
+.vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--t2);pointer-events:none}
+.info{padding:16px}
+.info h2{margin:0 0 4px;font-size:20px}.info .sub{color:var(--t2)}
+.epg{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.epg div{background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.epg b{color:var(--acc);margin-right:8px}
+.bar{height:4px;background:#2a3142;border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#search{margin:10px 14px 6px;width:calc(100% - 28px)}
+/* Filme/Serien */
+.vod{flex-direction:column!important;overflow:hidden}
+.vodtop{display:flex;gap:10px;padding:12px 16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.vodtop select{width:auto;min-width:180px}
+.vodbody{flex:1;min-height:0;display:flex}
+.vodcats{width:280px;overflow:auto;border-right:1px solid var(--line);background:var(--p1)}
+.grid{flex:1;overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;align-content:start}
+.card{cursor:pointer}
+.card .po{aspect-ratio:2/3;background:#1c2230;border-radius:10px;overflow:hidden;position:relative}
+.card .po img{width:100%;height:100%;object-fit:cover}
+.card .po .pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(0,0,0,.5)}.card .po .pb i{display:block;height:100%;background:var(--acc)}
+.card .t{margin-top:6px;font-size:13px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.card .y{color:var(--t2);font-size:12px}
+/* Dialog */
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+#dlg .box{background:var(--p1);border:1px solid var(--line);border-radius:16px;max-width:760px;width:100%;max-height:92vh;overflow:auto}
+#dlg .bd{padding:18px}
+#dlg h2{margin:0 0 6px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.det{display:flex;gap:16px}.det img{width:150px;border-radius:10px;align-self:flex-start}
+.eps .row{padding:10px 4px}
+#player{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+#player video{flex:1;width:100%;min-height:0;background:#000}
+#player .pt{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--safe-t)) 12px 8px;background:#000}
+#player .pt .n{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set{padding:20px;max-width:720px;overflow:auto;width:100%}
+.set h2{font-size:18px;margin:24px 0 8px}.set p{color:var(--t2);line-height:1.5}
+.code{font-size:26px;font-weight:800;letter-spacing:2px;color:#fff;background:var(--p2);border-radius:12px;padding:12px 16px;display:inline-block}
+.f{margin-bottom:10px}.f label{display:block;color:var(--t2);font-size:13px;margin-bottom:4px}
+.chk label{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #1a1f2a}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(80px + var(--safe-b));transform:translateX(-50%);background:#2b3347;padding:10px 16px;border-radius:10px;z-index:90;max-width:90%;text-align:center}
+.load{padding:30px;color:var(--t2);text-align:center}
+#welcome{position:fixed;inset:0;background:var(--bg);z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+#welcome .w{max-width:440px;width:100%}
+#welcome h1{font-size:34px;margin:0 0 6px}#welcome h1 span{color:var(--acc)}
+#welcome p{color:var(--t2);line-height:1.5}
+#welcome input{font-size:22px;text-align:center;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+#back{display:none}
+/* Handy */
+@media (max-width:860px){
+  header{padding:calc(8px + var(--safe-t)) 12px 8px}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--p1);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safe-b));z-index:40;justify-content:space-around}
+  nav.tabs button{flex:1;font-size:13px;padding:8px 4px}
+  main{padding-bottom:calc(58px + var(--safe-b))}
+  #tv{flex-direction:column}
+  #stage{flex:none;order:0}
+  #stage .info{display:none}
+  #groups{width:100%;flex:none;max-height:none;border:0;order:1;display:none}
+  #chans{width:100%;flex:1;border:0;order:2}
+  #gsel{display:block!important;margin:8px 12px}
+  #stage.empty{display:none}
+  .vodbody{flex-direction:column}
+  .vodcats{display:none}
+  #csel{display:block!important}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:10px;padding:10px}
+  .det{flex-direction:column}.det img{width:120px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Pinto<span>TV</span></h1>
+    <nav class="tabs">
+      <button data-v="tv" class="on">📺 TV</button>
+      <button data-v="movies">🎬 Filme</button>
+      <button data-v="series">🎞 Serien</button>
+      <button data-v="set">⚙️ Einstellungen</button>
+    </nav>
+    <span id="syncDot" title="Abgleich">●</span>
+  </header>
+  <main>
+    <section class="view on" id="tv">
+      <div id="stage" class="empty">
+        <div class="vbox"><video id="video" playsinline controls></video><div class="vmsg" id="vmsg"></div></div>
+        <div class="info" id="info"></div>
+      </div>
+      <select id="gsel" style="display:none"></select>
+      <div id="groups"></div>
+      <div id="chans"><input id="search" type="search" placeholder="Sender suchen …"><div id="chlist"></div></div>
+    </section>
+    <section class="view vod" id="movies"></section>
+    <section class="view vod" id="series"></section>
+    <section class="view" id="set"><div class="set" id="setBody"></div></section>
+  </main>
+</div>
+<div id="player" class="hide"><div class="pt"><button id="pclose">✕</button><span class="n" id="ptitle"></span></div><video id="pvideo" playsinline controls autoplay></video></div>
+<div id="dlg" class="hide"><div class="box"><div class="bd" id="dlgBody"></div></div></div>
+<div id="toast" class="hide"></div>
+<div id="welcome" class="hide"><div class="w">
+  <h1>Pinto<span>TV</span></h1>
+  <p>Gib den <b>Sync-Code</b> ein, den PintoTV auf dem Fernseher anzeigt:<br>Playlists → ⇄ Übertragen → 🔄 iPhone &amp; Laptop.</p>
+  <input id="wcode" placeholder="PS-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+  <button class="pri" id="wgo" style="width:100%;margin-top:12px;padding:14px">Verbinden</button>
+  <p id="wst"></p>
+  <p style="font-size:13px">Noch kein Fernseher eingerichtet? <a href="#" id="wnew" style="color:var(--acc)">Hier neu beginnen</a> – dann kannst du deine Playlist unter Einstellungen selbst eintragen.</p>
+</div></div>
+<script>
+'use strict';
+const SB = 'https://ylbfimgvfnhlwtjxwvov.supabase.co/rest/v1/rpc/';
+const SBKEY = 'sb_publishable_MBPdek1YNta-vJ6gYftzlw_nfzTuoL8';
+const PROXY = location.origin + '/api/p';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m, ms = 2600) => { const t = $('#toast'); t.textContent = m; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.add('hide'), ms); };
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); } } };
+// Java String.hashCode – gleiche Schlüssel wie auf dem Fernseher
+const jhash = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return h; };
+
+/* ---------------- Abgleich ---------------- */
+const SYNCED = (k) => ['playlists', 'favlists', 'fav_urls', 'favs', 'people', 'send_templates', 'sortName', 'favByCountry'].includes(k) ||
+  ['hidden_', 'shown_', 'allowc_', 'pos_', 'dur_', 'resinfo_', 'gorder_', 'corder_', 'chnum_', 'recent_', 'ua_', 'uafix_', 'fav_'].some((p) => k.startsWith(p));
+const S = {
+  code: LS.get('pt_code', null), store: LS.get('pt_store', {}), dirty: LS.get('pt_dirty', {}), ver: LS.get('pt_ver', 0),
+  get(k, d) { const e = this.store[k]; return e && !e.d ? e.v : d; },
+  json(k, d) { const v = this.get(k); if (v == null) return d; try { return JSON.parse(v); } catch { return d; } },
+  set(k, v, ty = 's') {
+    const t = Date.now();
+    this.store[k] = v == null ? { d: true, t } : { ty, v, t };
+    this.dirty[k] = t; this.save(); this.later();
+  },
+  save() { LS.set('pt_store', this.store); LS.set('pt_dirty', this.dirty); LS.set('pt_ver', this.ver); },
+  later() { clearTimeout(this.h); this.h = setTimeout(() => this.run().catch(() => {}), 5000); },
+  async call(fn, body) {
+    const r = await fetch(SB + fn, { method: 'POST', headers: { apikey: SBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.message || 'Sync-Fehler ' + r.status);
+    return j;
+  },
+  busy: false,
+  async run() {
+    if (!this.code || this.busy) return;
+    this.busy = true; dot('…');
+    try {
+      const changes = {}; const sent = {};
+      for (const [k, t] of Object.entries(this.dirty)) { const e = this.store[k] || { d: true }; changes[k] = { ...e, t }; delete changes[k].s; sent[k] = t; }
+      const has = Object.keys(changes).length > 0;
+      const res = await this.call(has ? 'pintotv_sync_push' : 'pintotv_sync_pull', has ? { k: this.code, changes, since: this.ver } : { k: this.code, since: this.ver });
+      for (const [k, t] of Object.entries(sent)) if (this.dirty[k] === t) delete this.dirty[k];
+      const got = []; const ch = res.changes || {};
+      for (const [k, e] of Object.entries(ch)) {
+        if (!SYNCED(k)) continue;
+        if (sent[k] === e.t) continue;
+        if (this.dirty[k] && this.dirty[k] > e.t) continue;
+        const cur = this.store[k];
+        if (cur && !this.dirty[k] && cur.t > e.t) continue;
+        const same = cur && !!cur.d === !!e.d && JSON.stringify(cur.v) === JSON.stringify(e.v);
+        this.store[k] = e; delete this.dirty[k];
+        if (!same) got.push(k);
+      }
+      this.ver = res.ver || this.ver; this.save();
+      LS.set('pt_last', Date.now());
+      dot('ok');
+      if (got.length) onSynced(got);
+    } catch (e) { dot('err', e.message); throw e; } finally { this.busy = false; }
+  },
+  async join(code) {
+    const res = await this.call('pintotv_sync_pull', { k: code, since: 0 });
+    if (!res.exists) throw new Error('Zu diesem Code gibt es noch nichts. Bitte zuerst auf dem Fernseher einrichten.');
+    this.code = code; LS.set('pt_code', code);
+    this.store = res.changes || {}; this.dirty = {}; this.ver = res.ver || 0; this.save();
+  },
+  async create() {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint32Array(12));
+    const p = (i) => Array.from(r.slice(i, i + 4), (x) => A[x % A.length]).join('');
+    this.code = `PS-${p(0)}-${p(4)}-${p(8)}`; LS.set('pt_code', this.code);
+    const t = Date.now(); for (const k of Object.keys(this.store)) this.dirty[k] = t;
+    this.save(); await this.run();
+  },
+};
+const normCode = (s) => { const c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^PS/, ''); return c.length === 12 ? `PS-${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}` : null; };
+function dot(st, msg) {
+  const d = $('#syncDot');
+  if (st === 'ok') { d.style.color = 'var(--ok)'; d.textContent = '● synchron'; d.title = 'Zuletzt abgeglichen ' + new Date().toLocaleTimeString('de-DE'); }
+  else if (st === 'err') { d.style.color = 'var(--err)'; d.textContent = '● offline'; d.title = msg || ''; }
+  else { d.style.color = 'var(--t2)'; d.textContent = '● …'; }
+}
+
+/* ---------------- Länder ---------------- */
+const C = {
+  names: { DE: 'Deutschland', AT: 'Österreich', CH: 'Schweiz', PT: 'Portugal', BR: 'Brasilien', ES: 'Spanien', FR: 'Frankreich', IT: 'Italien', UK: 'Großbritannien', US: 'USA', TR: 'Türkei', NL: 'Niederlande', PL: 'Polen', AL: 'Albanien', AR: 'Arabisch', RO: 'Rumänien', RU: 'Russland', GR: 'Griechenland', HR: 'Kroatien', RS: 'Serbien', BE: 'Belgien', SE: 'Schweden', NO: 'Norwegen', DK: 'Dänemark', FI: 'Finnland', IN: 'Indien', CA: 'Kanada', MX: 'Mexiko', EX: 'Ex-Yu', IR: 'Iran', KU: 'Kurdisch', AF: 'Afrika', LAT: 'Latino', EU: 'Europa', BG: 'Bulgarien', HU: 'Ungarn', CZ: 'Tschechien', SK: 'Slowakei', SI: 'Slowenien', BA: 'Bosnien', MK: 'Mazedonien', UA: 'Ukraine', IE: 'Irland', GER: 'Deutschland' },
+  adult: /xxx|adult|18\+|\+18|porn|erotik|erotic|for adults|🔞/i,
+  tagged: /^[\s(\[]*[A-Za-z]{1,3}\s*[|/]\s*([A-Za-z]{2,3})\s*[)\]|]/,
+  pspace: /^[\s|\[(★✪•]*([A-Z]{2,3})\s+\S/,
+  prefix: /^[\s|\[(★✪•]*([A-Za-z]{2,3})\s*[^\p{L}\p{N}\s]/u,
+  strip: /^[\s|\[(★✪•]*[A-Za-z]{2,3}(\s*[^\p{L}\p{N}\s]+\s*|\s+)/u,
+  norm(c) { return c === 'GER' ? 'DE' : c === 'GB' ? 'UK' : c === 'USA' ? 'US' : c; },
+  code(g) {
+    g = String(g || '');
+    if (this.adult.test(g)) return 'XXX';
+    const cp = [...g.trimStart()];
+    if (cp.length > 2) { const a = cp[0].codePointAt(0), b = cp[1].codePointAt(0); if (a >= 0x1F1E6 && a <= 0x1F1FF && b >= 0x1F1E6 && b <= 0x1F1FF) return this.norm(String.fromCharCode(65 + a - 0x1F1E6, 65 + b - 0x1F1E6)); }
+    let m = this.tagged.exec(g); if (m && this.names[m[1].toUpperCase()]) return this.norm(m[1].toUpperCase());
+    m = this.pspace.exec(g); if (m && this.names[m[1]]) return this.norm(m[1]);
+    m = this.prefix.exec(g); if (m) return this.norm(m[1].toUpperCase());
+    return '?';
+  },
+  flag(c) { if (c === 'XXX') return '🔞'; if (c === 'UK') c = 'GB'; if (!/^[A-Z]{2}$/.test(c) || ['EX', 'AR', 'KU', 'AF'].includes(c)) return ''; return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65); },
+  bare(g) { const c = this.code(g); if (c === '?' || c === 'XXX') return g.trim(); const m = this.strip.exec(g); return m ? (g.slice(m[0].length).trim() || g.trim()) : g.trim(); },
+  label(c) { return c === '?' ? 'WEITERE' : c === 'XXX' ? 'ERWACHSENE' : (this.names[c] || c).toUpperCase(); },
+};
+
+/* ---------------- Anbieter ---------------- */
+const px = (u, ua) => `${PROXY}?u=${encodeURIComponent(u)}${ua ? '&ua=' + encodeURIComponent(ua) : ''}`;
+const plUa = (p) => S.get('ua_' + p.id) || '';
+const base = (s) => { s = String(s || '').trim().replace(/\/+$/, ''); if (!/^https?:\/\//i.test(s)) s = 'http://' + s; try { const u = new URL(s); return u.protocol + '//' + u.host; } catch { return s; } };
+function normPl(p) {
+  p = { ...p };
+  if (p.type === 'xtream' && /\?|\.php/.test(p.server || '')) {
+    try { const u = new URL(/^http/.test(p.server) ? p.server : 'http://' + p.server); p.user = p.user || u.searchParams.get('username') || ''; p.pass = p.pass || u.searchParams.get('password') || ''; p.server = u.protocol + '//' + u.host; } catch {}
+  }
+  return p;
+}
+const api = (p, action, extra = '') => { p = normPl(p); return `${base(p.server)}/player_api.php?username=${encodeURIComponent(p.user)}&password=${encodeURIComponent(p.pass)}${action ? '&action=' + action : ''}${extra}`; };
+async function getJson(u, p) { const r = await fetch(px(u, p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.json(); }
+async function getText(u, p) { const r = await fetch(px(u, p && plUa(p))); if (!r.ok) throw new Error('Anbieter antwortet mit Fehler ' + r.status); return r.text(); }
+const playlists = () => S.json('playlists', []);
+const cache = {};
+
+async function loadLive(p) {
+  if (cache['live' + p.id]) return cache['live' + p.id];
+  const q = normPl(p); const b = base(q.server);
+  let chans = [];
+  if (p.type === 'xtream') {
+    const [cats, streams] = await Promise.all([getJson(api(p, 'get_live_categories'), p), getJson(api(p, 'get_live_streams'), p)]);
+    const cm = {}; (cats || []).forEach((c, i) => { cm[c.category_id] = [c.category_name, i]; });
+    chans = (streams || []).map((o, i) => ({
+      name: String(o.name || '').trim(), sid: o.stream_id, logo: o.stream_icon || '', group: (cm[o.category_id] || ['Ohne Gruppe'])[0],
+      gi: (cm[o.category_id] || [0, 1e9])[1], num: +o.num || i + 1,
+      url: `${b}/live/${q.user}/${q.pass}/${o.stream_id}.m3u8`, key: `${b}/live/${q.user}/${q.pass}/${o.stream_id}`,
+    })).sort((a, z) => a.gi - z.gi || a.num - z.num);
+  } else {
+    const txt = await getText(p.url, p);
+    let cur = null, n = 0;
+    for (const line of txt.split(/\r?\n/)) {
+      if (line.startsWith('#EXTINF')) {
+        const at = (k) => (new RegExp(k + '="([^"]*)"').exec(line) || [])[1] || '';
+        cur = { name: line.slice(line.lastIndexOf(',') + 1).trim(), logo: at('tvg-logo'), group: at('group-title') || 'Ohne Gruppe' };
+      } else if (cur && line.trim() && !line.startsWith('#')) {
+        const u = line.trim();
+        if (!/\/(movie|series)\//.test(u)) chans.push({ ...cur, url: u, key: u.replace(/\.(ts|m3u8)$/, ''), num: ++n });
+        cur = null;
+      }
+    }
+  }
+  cache['live' + p.id] = chans;
+  return chans;
+}
+
+/* ---------------- Live-TV ---------------- */
+const tv = { pid: LS.get('pt_pid', null), group: LS.get('pt_group', '#all'), chans: [], q: '', playing: null };
+const favKey = (c) => c.name.trim().toLowerCase();
+const favLists = () => { const l = S.json('favlists', null); return l || [{ n: 'Favoriten', k: S.get('favs', []) || [], m: false }]; };
+const favSet = () => new Set(favLists().flatMap((f) => f.k));
+
+function curPl() { const l = playlists(); return l.find((p) => p.id === tv.pid) || l[0]; }
+
+async function openTv() {
+  const p = curPl();
+  if (!p) { $('#chlist').innerHTML = '<div class="load">Noch keine Playlist. Unter ⚙️ Einstellungen eintragen oder den Fernseher verbinden.</div>'; $('#groups').innerHTML = ''; return; }
+  tv.pid = p.id; LS.set('pt_pid', p.id);
+  $('#chlist').innerHTML = '<div class="load">„' + esc(p.name) + '“ wird geladen …</div>';
+  try { tv.chans = await loadLive(p); } catch (e) { $('#chlist').innerHTML = '<div class="load">Konnte nicht geladen werden:<br>' + esc(e.message) + '</div>'; renderGroups(); return; }
+  renderGroups(); renderChans();
+}
+
+function groupList() {
+  const p = curPl(); if (!p) return [];
+  const hidden = new Set(S.get('hidden_' + p.id, []) || []);
+  const order = S.json('gorder_' + p.id, []);
+  const seen = new Map(); tv.chans.forEach((c) => { if (!hidden.has(c.group)) seen.set(c.group, (seen.get(c.group) || 0) + 1); });
+  let gs = [...seen.keys()];
+  if (order.length) { const r = new Map(order.map((g, i) => [g, i])); gs.sort((a, b) => (r.has(a) ? r.get(a) : 1e9) - (r.has(b) ? r.get(b) : 1e9)); }
+  return gs.map((g) => [g, seen.get(g)]);
+}
+
+function visibleChans() { const p = curPl(); const hidden = new Set(S.get('hidden_' + p.id, []) || []); return tv.chans.filter((c) => !hidden.has(c.group)); }
+
+function chansOf(g) {
+  const vis = visibleChans();
+  if (g === '#all') return vis;
+  if (g === '#recent') {
+    const keys = (S.json('recent_' + curPl().id, []) || []).map((u) => u.replace(/\.(ts|m3u8)$/, ''));
+    const by = new Map(tv.chans.map((c) => [c.key, c])); return keys.map((k) => by.get(k)).filter(Boolean);
+  }
+  if (g.startsWith('#fav:')) {
+    const f = favLists().find((x) => x.n === g.slice(5)); if (!f) return [];
+    const urls = new Set((S.get('fav_urls', []) || []).map((u) => u.replace(/\.(ts|m3u8)$/, '')));
+    const ks = new Set(f.k); const pick = new Map();
+    for (const c of tv.chans) { const k = favKey(c); if (!ks.has(k)) continue; const old = pick.get(k); if (!old || (!urls.has(old.key) && urls.has(c.key))) pick.set(k, c); }
+    let l = [...pick.values()];
+    if (f.m) { const r = new Map(f.k.map((k, i) => [k, i])); l.sort((a, b) => r.get(favKey(a)) - r.get(favKey(b))); }
+    return l;
+  }
+  return vis.filter((c) => c.group === g);
+}
+
+function renderGroups() {
+  const pls = playlists(); const p = curPl();
+  const fav = favLists();
+  const rows = []; const opts = [];
+  const add = (key, label, count, ic) => { rows.push(`<div class="row${tv.group === key ? ' on' : ''}" data-g="${esc(key)}"><span class="n">${ic ? ic + ' ' : ''}${esc(label)}</span>${count != null ? `<span class="c">${count}</span>` : ''}</div>`); opts.push(`<option value="${esc(key)}"${tv.group === key ? ' selected' : ''}>${ic ? ic + ' ' : ''}${esc(label)}${count != null ? ' (' + count + ')' : ''}</option>`); };
+  if (pls.length > 1) { rows.push('<div class="hd">PLAYLISTS</div>'); pls.forEach((x) => rows.push(`<div class="row${x.id === p.id ? ' on' : ''}" data-pl="${esc(x.id)}"><span class="n">${x.id === p.id ? '▶' : '≡'} ${esc(x.name)}</span></div>`)); }
+  rows.push('<div class="hd">MEINE LISTEN</div>');
+  fav.forEach((f) => add('#fav:' + f.n, f.n, chansOf('#fav:' + f.n).length, '★'));
+  add('#recent', 'Zuletzt gesehen', chansOf('#recent').length, '🕘');
+  add('#all', 'Alle Kanäle', visibleChans().length, '☰');
+  let prev = null;
+  for (const [g, n] of groupList()) {
+    const c = C.code(g);
+    if (c !== prev) { rows.push(`<div class="hd">${C.flag(c)} ${esc(C.label(c))}</div>`); opts.push(`<option disabled>── ${C.flag(c)} ${esc(C.label(c))}</option>`); prev = c; }
+    add(g, C.bare(g), n);
+  }
+  $('#groups').innerHTML = rows.join('');
+  const gsel = $('#gsel');
+  gsel.innerHTML = (pls.length > 1 ? pls.map((x) => `<option value="@${esc(x.id)}"${x.id === p.id ? ' selected disabled' : ''}>⇄ Playlist: ${esc(x.name)}</option>`).join('') : '') + opts.join('');
+  gsel.value = tv.group;
+}
+
+function renderChans() {
+  const favs = favSet();
+  let l = chansOf(tv.group);
+  const q = tv.q.trim().toLowerCase();
+  if (q) l = visibleChans().filter((c) => c.name.toLowerCase().includes(q));
+  const max = 800;
+  const html = l.slice(0, max).map((c) => {
+    const ini = c.name.split(/[\s\-_]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+    return `<div class="row ch${tv.playing && tv.playing.key === c.key ? ' on' : ''}" data-k="${esc(c.key)}">
+      <span class="num">${c.num || ''}</span>
+      <span class="logo">${c.logo ? `<img loading="lazy" src="${esc(c.logo.startsWith('http://') ? px(c.logo) : c.logo)}" onerror="this.remove()">` : ''}${c.logo ? '' : esc(ini)}</span>
+      <span class="meta"><span class="n">${esc(c.name)}</span></span>
+      <button class="star${favs.has(favKey(c)) ? ' on' : ''}" data-star="${esc(c.key)}">★</button></div>`;
+  }).join('');
+  $('#chlist').innerHTML = html || '<div class="load">Keine Sender</div>';
+  if (l.length > max) $('#chlist').insertAdjacentHTML('beforeend', `<div class="load">… ${l.length - max} weitere – bitte suchen oder Gruppe wählen</div>`);
+}
+
+$('#groups').addEventListener('click', (e) => {
+  const r = e.target.closest('.row'); if (!r) return;
+  if (r.dataset.pl) { tv.pid = r.dataset.pl; tv.group = '#all'; openTv(); return; }
+  tv.group = r.dataset.g; LS.set('pt_group', tv.group); tv.q = ''; $('#search').value = '';
+  renderGroups(); renderChans(); $('#chans').scrollTop = 0;
+});
+$('#gsel').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v.startsWith('@')) { tv.pid = v.slice(1); tv.group = '#all'; openTv(); return; }
+  tv.group = v; LS.set('pt_group', v); renderChans(); $('#chans').scrollTop = 0;
+});
+$('#search').addEventListener('input', (e) => { tv.q = e.target.value; renderChans(); });
+$('#chlist').addEventListener('click', (e) => {
+  const st = e.target.closest('[data-star]');
+  if (st) { e.stopPropagation(); toggleFav(tv.chans.find((c) => c.key === st.dataset.star)); return; }
+  const r = e.target.closest('.row.ch'); if (!r) return;
+  const c = tv.chans.find((x) => x.key === r.dataset.k); if (c) playLive(c);
+});
+
+function toggleFav(c) {
+  if (!c) return;
+  const lists = favLists(); const k = favKey(c);
+  const inAny = lists.some((f) => f.k.includes(k));
+  const urls = new Set(S.get('fav_urls', []) || []);
+  const full = c.url.replace(/\.m3u8$/, '.ts');
+  if (inAny) { lists.forEach((f) => { f.k = f.k.filter((x) => x !== k); }); [...urls].forEach((u) => { if (u.replace(/\.(ts|m3u8)$/, '') === c.key) urls.delete(u); }); toast('Aus Favoriten entfernt'); }
+  else { lists[0].k.push(k); urls.add(full); toast('Zu „' + lists[0].n + '“ hinzugefügt'); }
+  S.set('favlists', JSON.stringify(lists)); S.set('fav_urls', [...urls], 'set');
+  renderGroups(); renderChans();
+}
+
+/* ---------------- Abspielen ---------------- */
+let hls = null;
+function stopVideo(v) { if (hls) { hls.destroy(); hls = null; } v.removeAttribute('src'); v.load(); }
+const nativeHls = () => !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
+function attach(v, url, opt = {}) {
+  stopVideo(v);
+  const isHls = /\.m3u8(\?|$)/i.test(url);
+  const msg = opt.msg || (() => {});
+  const ua = opt.pl ? plUa(opt.pl) : '';
+  const viaProxy = url.startsWith('http://') || ua;
+  const target = viaProxy ? px(url, ua) : url;
+  msg('Wird geladen …');
+  v.onplaying = () => msg('');
+  v.onerror = () => msg(opt.vod && /\.(mkv|avi)$/i.test(url) && nativeHls() ? 'Dieses Format (' + url.split('.').pop() + ') kann Safari leider nicht abspielen.' : 'Kann nicht abgespielt werden.');
+  if (isHls && !nativeHls() && window.Hls && Hls.isSupported()) {
+    hls = new Hls({ maxBufferLength: 30, liveSyncDurationCount: 3 });
+    hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) { msg('Sender nicht erreichbar (' + (d.details || d.type) + ')'); } });
+    hls.loadSource(target); hls.attachMedia(v);
+  } else v.src = target;
+  if (opt.start) v.addEventListener('loadedmetadata', () => { try { v.currentTime = opt.start; } catch {} }, { once: true });
+  v.play().catch(() => {});
+}
+
+function playLive(c) {
+  const p = curPl();
+  tv.playing = c;
+  $('#stage').classList.remove('empty');
+  const v = $('#video');
+  attach(v, c.url, { pl: p, msg: (m) => { $('#vmsg').textContent = m; } });
+  const rec = (S.json('recent_' + p.id, []) || []).filter((u) => u.replace(/\.(ts|m3u8)$/, '') !== c.key);
+  rec.unshift(c.url.replace(/\.m3u8$/, '.ts')); S.set('recent_' + p.id, JSON.stringify(rec.slice(0, 30)));
+  $('#info').innerHTML = `<h2>${esc(c.name)}</h2><div class="sub">${esc(C.bare(c.group))} · ${esc(p.name)}</div><div class="epg" id="epg"></div>`;
+  document.querySelectorAll('#chlist .row.on').forEach((r) => r.classList.remove('on'));
+  const r = document.querySelector(`#chlist .row[data-k="${CSS.escape(c.key)}"]`); if (r) r.classList.add('on');
+  if (window.innerWidth <= 860) window.scrollTo(0, 0);
+  loadEpg(p, c);
+}
+
+const b64 = (s) => { try { return decodeURIComponent(escape(atob(s || ''))); } catch { return s || ''; } };
+async function loadEpg(p, c) {
+  if (p.type !== 'xtream' || !c.sid) return;
+  try {
+    const j = await getJson(api(p, 'get_short_epg', `&stream_id=${c.sid}&limit=4`), p);
+    if (tv.playing !== c) return;
+    const now = Date.now();
+    const l = (j.epg_listings || []).map((e) => ({ t: b64(e.title), s: (+e.start_timestamp) * 1000, e: (+e.stop_timestamp) * 1000, d: b64(e.description) })).filter((e) => e.e > now);
+    const tm = (x) => new Date(x).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    $('#epg').innerHTML = l.map((e, i) => `<div><b>${tm(e.s)}</b>${esc(e.t)}${i === 0 ? `<div class="bar"><i style="width:${Math.max(0, Math.min(100, (now - e.s) / (e.e - e.s) * 100))}%"></i></div>${e.d ? `<div class="sub" style="margin-top:6px;font-size:13px">${esc(e.d.slice(0, 300))}</div>` : ''}` : ''}</div>`).join('');
+    const row = document.querySelector(`#chlist .row[data-k="${CSS.escape(c.key)}"] .meta`);
+    if (row && l[0] && !row.querySelector('.e')) row.insertAdjacentHTML('beforeend', `<span class="e">${tm(l[0].s)} ${esc(l[0].t)}</span>`);
+  } catch {}
+}
+
+/* ---------------- Filme & Serien ---------------- */
+const vod = { movies: { pid: null, cat: null }, series: { pid: null, cat: null } };
+function hiddenKey(p, kind) { return 'hidden_' + p.id + (kind === 'series' ? ':series' : ':movies'); }
+
+async function openVod(kind) {
+  const el = $('#' + kind); const st = vod[kind];
+  const pls = playlists().filter((p) => p.type === 'xtream');
+  if (!pls.length) { el.innerHTML = '<div class="load">Filme und Serien gibt es hier nur für Xtream-Playlists.</div>'; return; }
+  const p = pls.find((x) => x.id === st.pid) || pls.find((x) => x.id === tv.pid) || pls[0]; st.pid = p.id;
+  el.innerHTML = `<div class="vodtop">
+    ${pls.length > 1 ? `<select class="vpl">${pls.map((x) => `<option value="${esc(x.id)}"${x.id === p.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}
+    <select class="csel" id="csel" style="display:none"></select>
+    <input type="search" class="vq" placeholder="${kind === 'series' ? 'Serie' : 'Film'} in der Kategorie suchen …" style="flex:1;min-width:160px">
+  </div><div class="vodbody"><div class="vodcats"><div class="load">Kategorien werden geladen …</div></div><div class="grid"></div></div>`;
+  const vpl = el.querySelector('.vpl'); if (vpl) vpl.onchange = () => { st.pid = vpl.value; st.cat = null; openVod(kind); };
+  let cats;
+  try { cats = await getJson(api(p, kind === 'series' ? 'get_series_categories' : 'get_vod_categories'), p); }
+  catch (e) { el.querySelector('.vodcats').innerHTML = '<div class="load">' + esc(e.message) + '</div>'; return; }
+  const hid = new Set(S.get(hiddenKey(p, kind), []) || []); const shown = new Set(S.get('shown_' + p.id + (kind === 'series' ? ':series' : ':movies'), []) || []);
+  cats = (cats || []).filter((c) => !hid.has(c.category_name) || shown.has(c.category_name));
+  const resume = kind === 'movies' ? resumeList(p) : [];
+  const rows = []; const opts = [];
+  if (resume.length) { rows.push(`<div class="row" data-c="#resume"><span class="n">▶ Weiterschauen</span><span class="c">${resume.length}</span></div>`); opts.push('<option value="#resume">▶ Weiterschauen</option>'); }
+  let prev = null;
+  cats.forEach((c) => {
+    const cc = C.code(c.category_name);
+    if (cc !== prev) { rows.push(`<div class="hd">${C.flag(cc)} ${esc(C.label(cc))}</div>`); prev = cc; }
+    rows.push(`<div class="row" data-c="${esc(c.category_id)}"><span class="n">${esc(C.bare(c.category_name))}</span></div>`);
+    opts.push(`<option value="${esc(c.category_id)}">${C.flag(cc)} ${esc(C.bare(c.category_name))}</option>`);
+  });
+  el.querySelector('.vodcats').innerHTML = rows.join('') || '<div class="load">Keine Kategorien sichtbar</div>';
+  const csel = el.querySelector('.csel'); csel.innerHTML = opts.join('');
+  const pick = (id) => { st.cat = id; csel.value = id; el.querySelectorAll('.vodcats .row').forEach((r) => r.classList.toggle('on', r.dataset.c === id)); showCat(kind, p, id); };
+  el.querySelector('.vodcats').onclick = (e) => { const r = e.target.closest('.row'); if (r) pick(r.dataset.c); };
+  csel.onchange = () => pick(csel.value);
+  el.querySelector('.vq').oninput = (e) => filterGrid(el, e.target.value);
+  const first = st.cat && (st.cat === '#resume' ? resume.length : cats.some((c) => String(c.category_id) === String(st.cat))) ? st.cat : (resume.length ? '#resume' : cats[0] && String(cats[0].category_id));
+  if (first) pick(first);
+}
+
+function resumeList(p) {
+  const out = [];
+  for (const k of Object.keys(S.store)) {
+    if (!k.startsWith('resinfo_')) continue;
+    const info = S.json(k, null); if (!info || !info.url) continue;
+    const h = k.slice(8); const pos = S.get('pos_' + h, 0); if (!pos) continue;
+    out.push({ name: info.title || 'Film', url: info.url, pos, dur: S.get('dur_' + h, 0), t: (S.store['pos_' + h] || {}).t || 0, resume: true });
+  }
+  return out.sort((a, b) => b.t - a.t);
+}
+
+const catCache = {};
+async function showCat(kind, p, id) {
+  const el = $('#' + kind); const grid = el.querySelector('.grid');
+  grid.innerHTML = '<div class="load">Wird geladen …</div>';
+  let items;
+  if (id === '#resume') items = resumeList(p);
+  else {
+    const ck = kind + p.id + ':' + id;
+    try { items = catCache[ck] || (catCache[ck] = await getJson(api(p, kind === 'series' ? 'get_series' : 'get_vod_streams', '&category_id=' + encodeURIComponent(id)), p)); }
+    catch (e) { grid.innerHTML = '<div class="load">' + esc(e.message) + '</div>'; return; }
+    if (vod[kind].cat !== id) return;
+    const b = base(normPl(p).server); const q = normPl(p);
+    items = (items || []).map((o) => kind === 'series'
+      ? { name: o.name, icon: o.cover, id: o.series_id, year: (o.releaseDate || o.release_date || '').slice(0, 4), rating: o.rating, plot: o.plot, series: true }
+      : { name: o.name, icon: o.stream_icon, id: o.stream_id, year: o.year || '', rating: o.rating, url: `${b}/movie/${q.user}/${q.pass}/${o.stream_id}.${o.container_extension || 'mp4'}`, added: +o.added || 0 });
+    if (S.get('sortName')) items.sort((a, z) => a.name.localeCompare(z.name, 'de'));
+  }
+  grid._items = items; grid._kind = kind; grid._p = p;
+  renderGrid(grid, items);
+  filterGrid(el, el.querySelector('.vq').value);
+}
+
+function renderGrid(grid, items) {
+  grid.innerHTML = items.slice(0, 600).map((it, i) => {
+    let pb = '';
+    if (it.url) { const h = jhash(it.url); const pos = S.get('pos_' + h, 0), dur = S.get('dur_' + h, 0); if (pos && dur) pb = `<div class="pb"><i style="width:${Math.min(100, pos / dur * 100)}%"></i></div>`; }
+    const img = it.icon ? `<img loading="lazy" src="${esc(it.icon.startsWith('http://') ? px(it.icon) : it.icon)}" onerror="this.remove()">` : '';
+    return `<div class="card" data-i="${i}" data-n="${esc(it.name.toLowerCase())}"><div class="po">${img}${pb}</div><div class="t">${esc(it.name)}</div><div class="y">${esc(it.year || '')}${it.rating && +it.rating ? ' · ★ ' + (+it.rating).toFixed(1) : ''}</div></div>`;
+  }).join('') || '<div class="load">Nichts gefunden</div>';
+  grid.onclick = (e) => { const c = e.target.closest('.card'); if (c) openItem(grid._kind, grid._p, grid._items[+c.dataset.i]); };
+}
+function filterGrid(el, q) { q = (q || '').trim().toLowerCase(); el.querySelectorAll('.grid .card').forEach((c) => { c.style.display = !q || c.dataset.n.includes(q) ? '' : 'none'; }); }
+
+function dlg(html) { $('#dlgBody').innerHTML = html; $('#dlg').classList.remove('hide'); }
+function closeDlg() { $('#dlg').classList.add('hide'); }
+$('#dlg').addEventListener('click', (e) => { if (e.target.id === 'dlg' || e.target.closest('[data-close]')) closeDlg(); });
+
+async function openItem(kind, p, it) {
+  if (it.resume) { playVod(it.url, it.name, p); return; }
+  const img = it.icon ? `<img src="${esc(it.icon.startsWith('http://') ? px(it.icon) : it.icon)}" onerror="this.remove()">` : '';
+  dlg(`<div class="det">${img}<div style="flex:1"><h2>${esc(it.name)}</h2><div class="sub" id="dmeta">${esc(it.year || '')}</div><p id="dplot" style="color:var(--t2);line-height:1.5">${esc(it.plot || '')}</p>
+    <div class="btns" id="dbtn"></div></div></div><div id="deps" class="eps"></div><div class="btns"><button data-close>Schließen</button></div>`);
+  if (!it.series) {
+    const h = jhash(it.url); const pos = S.get('pos_' + h, 0);
+    const btns = [];
+    if (pos) btns.push(`<button class="pri" id="bres">▶ Weiterschauen (${fmt(pos)})</button>`);
+    btns.push(`<button class="${pos ? '' : 'pri'}" id="bplay">${pos ? '⟲ Von vorne' : '▶ Abspielen'}</button>`);
+    $('#dbtn').innerHTML = btns.join('');
+    if ($('#bres')) $('#bres').onclick = () => { closeDlg(); playVod(it.url, it.name, p, pos / 1000); };
+    $('#bplay').onclick = () => { closeDlg(); playVod(it.url, it.name, p, 0); };
+    try {
+      const j = await getJson(api(p, 'get_vod_info', '&vod_id=' + it.id), p); const i = j.info || {};
+      $('#dmeta').textContent = [i.releasedate ? String(i.releasedate).slice(0, 4) : it.year, i.genre, i.duration].filter(Boolean).join(' · ');
+      $('#dplot').textContent = i.plot || i.description || '';
+    } catch {}
+  } else {
+    $('#deps').innerHTML = '<div class="load">Folgen werden geladen …</div>';
+    try {
+      const j = await getJson(api(p, 'get_series_info', '&series_id=' + it.id), p);
+      const q = normPl(p); const b = base(q.server);
+      const eps = [];
+      const add = (season, e) => eps.push({ s: +e.season || +season || 1, n: +e.episode_num || 0, t: e.title || '', url: `${b}/series/${q.user}/${q.pass}/${e.id}.${e.container_extension || 'mp4'}` });
+      if (j.episodes && !Array.isArray(j.episodes)) Object.entries(j.episodes).forEach(([k, a]) => (a || []).forEach((e) => add(k, e)));
+      else (j.episodes || []).forEach((a, i) => (Array.isArray(a) ? a : [a]).forEach((e) => e && add(i + 1, e)));
+      eps.sort((a, b) => a.s - b.s || a.n - b.n);
+      if (j.info && j.info.plot) $('#dplot').textContent = j.info.plot;
+      let prev = null;
+      $('#deps').innerHTML = eps.map((e, i) => {
+        const h = jhash(e.url); const pos = S.get('pos_' + h, 0), dur = S.get('dur_' + h, 0);
+        const head = e.s !== prev ? `<div class="hd">STAFFEL ${e.s}</div>` : ''; prev = e.s;
+        return `${head}<div class="row" data-e="${i}"><span class="n">${e.n ? e.n + '. ' : ''}${esc(e.t)}</span>${pos && dur ? `<span class="c">${Math.round(pos / dur * 100)} %</span>` : ''}</div>`;
+      }).join('') || '<div class="load">Keine Folgen</div>';
+      $('#deps').onclick = (ev) => { const r = ev.target.closest('.row'); if (!r) return; const e = eps[+r.dataset.e]; const pos = S.get('pos_' + jhash(e.url), 0); closeDlg(); playVod(e.url, it.name + ' · ' + (e.t || 'Folge ' + e.n), p, pos / 1000); };
+    } catch (e) { $('#deps').innerHTML = '<div class="load">' + esc(e.message) + '</div>'; }
+  }
+}
+const fmt = (ms) => { const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')} h` : `${m} min`; };
+
+let vodCur = null;
+function playVod(url, title, p, start) {
+  if (start == null) start = S.get('pos_' + jhash(url), 0) / 1000;
+  const v = $('#pvideo');
+  $('#video').pause();
+  $('#ptitle').textContent = title;
+  $('#player').classList.remove('hide');
+  vodCur = { url, title, pid: p.id, last: 0 };
+  attach(v, url, { pl: p, vod: true, start, msg: (m) => { $('#ptitle').textContent = m ? title + ' – ' + m : title; } });
+}
+function saveVod(force) {
+  const v = $('#pvideo'); if (!vodCur) return;
+  const d = v.duration * 1000, p = v.currentTime * 1000;
+  if (!isFinite(d) || d <= 0 || p < 5000) return;
+  if (!force && Date.now() - vodCur.last < 15000) return;
+  vodCur.last = Date.now();
+  const h = jhash(vodCur.url);
+  if (p > d * 0.95) { S.set('pos_' + h, null); S.set('dur_' + h, null); S.set('resinfo_' + h, null); }
+  else { S.set('pos_' + h, Math.round(p), 'l'); S.set('dur_' + h, Math.round(d), 'l'); const ri = JSON.stringify({ title: vodCur.title, url: vodCur.url, pid: vodCur.pid }); if (S.get('resinfo_' + h) !== ri) S.set('resinfo_' + h, ri); }
+}
+$('#pvideo').addEventListener('timeupdate', () => saveVod(false));
+$('#pvideo').addEventListener('pause', () => saveVod(true));
+$('#pclose').onclick = () => { saveVod(true); stopVideo($('#pvideo')); vodCur = null; $('#player').classList.add('hide'); S.run().catch(() => {}); const a = document.querySelector('nav.tabs button.on'); if (a && (a.dataset.v === 'movies' || a.dataset.v === 'series')) { const g = $('#' + a.dataset.v + ' .grid'); if (g && g._items) renderGrid(g, g._items); } };
+
+/* ---------------- Einstellungen ---------------- */
+function renderSet() {
+  const pls = playlists();
+  const last = LS.get('pt_last', 0);
+  $('#setBody').innerHTML = `
+    <h2>🔄 Abgleich mit dem Fernseher</h2>
+    <p>Sync-Code: <span class="code">${esc(S.code || '–')}</span></p>
+    <p>${last ? 'Zuletzt abgeglichen: ' + new Date(last).toLocaleString('de-DE') : 'Noch nicht abgeglichen.'} Playlists, Favoriten, ausgeblendete Gruppen und „Weiterschauen“ werden automatisch abgeglichen.</p>
+    <div class="btns"><button class="pri" id="sNow">Jetzt abgleichen</button><button id="sOut">Abmelden</button></div>
+    <h2>📋 Playlists</h2>
+    ${pls.map((p) => `<div class="row" data-pe="${esc(p.id)}"><span class="n">${esc(p.name)} <span style="color:var(--t2);font-size:12px">${p.type === 'xtream' ? 'Xtream' : 'M3U'}</span></span><span class="c">Bearbeiten</span></div>`).join('') || '<p>Noch keine Playlist.</p>'}
+    <div class="btns"><button id="pAdd">＋ Playlist hinzufügen</button></div>
+    <h2>👁 Gruppen ein-/ausblenden</h2>
+    <p>Welche Live-TV-Gruppen der aktuellen Playlist angezeigt werden – gilt auch auf dem Fernseher.</p>
+    <div class="btns"><button id="gMan">Gruppen auswählen</button></div>
+    <h2>📱 Als App installieren</h2>
+    <p><b>iPhone:</b> In Safari unten auf „Teilen“ tippen → „Zum Home-Bildschirm“.<br><b>Laptop (Chrome/Edge):</b> Rechts in der Adressleiste auf das Symbol „App installieren“ klicken.</p>
+    <p style="font-size:13px">Hinweis: Sender werden über pintotv-setup.vercel.app durchgereicht, weil die Anbieter meist kein https anbieten. Manche Formate (z. B. MKV-Filme) kann Safari nicht abspielen.</p>`;
+  $('#sNow').onclick = async () => { try { await S.run(); toast('Abgeglichen'); renderSet(); } catch (e) { toast(e.message); } };
+  $('#sOut').onclick = () => { if (!confirm('Abmelden? Die Daten auf diesem Gerät werden gelöscht (auf dem Fernseher bleiben sie).')) return; ['pt_code', 'pt_store', 'pt_dirty', 'pt_ver', 'pt_last', 'pt_pid', 'pt_group'].forEach((k) => localStorage.removeItem(k)); location.reload(); };
+  $('#pAdd').onclick = () => editPl(null);
+  $('#setBody').querySelectorAll('[data-pe]').forEach((r) => { r.onclick = () => editPl(pls.find((p) => p.id === r.dataset.pe)); });
+  $('#gMan').onclick = manageGroups;
+}
+
+function editPl(p) {
+  const x = p || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), name: '', type: 'xtream', url: '', server: '', user: '', pass: '', epgUrl: '' };
+  dlg(`<h2>${p ? 'Playlist bearbeiten' : 'Neue Playlist'}</h2>
+    <div class="f"><label>Name</label><input id="eN" value="${esc(x.name)}"></div>
+    <div class="f"><label>Art</label><select id="eT"><option value="xtream"${x.type === 'xtream' ? ' selected' : ''}>Xtream Codes (Server, Benutzer, Passwort)</option><option value="m3u"${x.type === 'm3u' ? ' selected' : ''}>M3U-Link</option></select></div>
+    <div id="eX"><div class="f"><label>Server</label><input id="eS" value="${esc(x.server)}" placeholder="http://server.tld:8080"></div>
+    <div class="f"><label>Benutzer</label><input id="eU" value="${esc(x.user)}" autocapitalize="off"></div>
+    <div class="f"><label>Passwort</label><input id="eP" value="${esc(x.pass)}" autocapitalize="off"></div></div>
+    <div id="eM"><div class="f"><label>M3U-Link</label><input id="eL" value="${esc(x.url)}"></div></div>
+    <div class="btns"><button class="pri" id="eSave">Speichern</button>${p ? '<button id="eDel" style="background:#4a2020">Löschen</button>' : ''}<button data-close>Abbrechen</button></div>`);
+  const sw = () => { const m = $('#eT').value === 'm3u'; $('#eX').classList.toggle('hide', m); $('#eM').classList.toggle('hide', !m); }; sw(); $('#eT').onchange = sw;
+  $('#eSave').onclick = () => {
+    const n = { ...x, name: $('#eN').value.trim() || 'Playlist', type: $('#eT').value, server: $('#eS').value.trim(), user: $('#eU').value.trim(), pass: $('#eP').value.trim(), url: $('#eL').value.trim() };
+    if (n.type === 'xtream' ? !(n.server && n.user) : !n.url) { toast('Bitte alle Felder ausfüllen'); return; }
+    const l = playlists(); const i = l.findIndex((q) => q.id === n.id); if (i >= 0) l[i] = n; else l.push(n);
+    S.set('playlists', JSON.stringify(l)); delete cache['live' + n.id]; closeDlg(); renderSet(); toast('Gespeichert');
+  };
+  if ($('#eDel')) $('#eDel').onclick = () => { if (!confirm('„' + x.name + '“ wirklich löschen – auch auf dem Fernseher?')) return; S.set('playlists', JSON.stringify(playlists().filter((q) => q.id !== x.id))); closeDlg(); renderSet(); };
+}
+
+async function manageGroups() {
+  const p = curPl(); if (!p) return;
+  let ch; try { ch = await loadLive(p); } catch (e) { toast(e.message); return; }
+  const groups = [...new Set(ch.map((c) => c.group))];
+  const hid = new Set(S.get('hidden_' + p.id, []) || []);
+  dlg(`<h2>Gruppen – ${esc(p.name)}</h2><p style="color:var(--t2)">Haken = anzeigen</p>
+    <div class="btns" style="margin:0 0 10px"><button id="gAll">Alle an</button><button id="gNone">Alle aus</button></div>
+    <div class="chk">${groups.map((g, i) => `<label><input type="checkbox" data-i="${i}"${hid.has(g) ? '' : ' checked'}> ${C.flag(C.code(g))} ${esc(g)}</label>`).join('')}</div>
+    <div class="btns"><button class="pri" id="gOk">Übernehmen</button><button data-close>Abbrechen</button></div>`);
+  const boxes = () => [...$('#dlgBody').querySelectorAll('input[type=checkbox]')];
+  $('#gAll').onclick = () => boxes().forEach((b) => { b.checked = true; });
+  $('#gNone').onclick = () => boxes().forEach((b) => { b.checked = false; });
+  $('#gOk').onclick = () => {
+    const h = boxes().filter((b) => !b.checked).map((b) => groups[+b.dataset.i]);
+    if (h.length === groups.length) { toast('Mindestens eine Gruppe muss sichtbar bleiben'); return; }
+    S.set('hidden_' + p.id, h, 'set'); closeDlg(); toast(`${groups.length - h.length} von ${groups.length} Gruppen sichtbar`);
+    renderGroups(); renderChans();
+  };
+}
+
+/* ---------------- Ablauf ---------------- */
+function show(v) {
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  document.querySelectorAll('.view').forEach((x) => x.classList.toggle('on', x.id === v));
+  if (v === 'movies' || v === 'series') { if (!$('#' + v).dataset.done) { $('#' + v).dataset.done = 1; openVod(v); } }
+  if (v === 'set') renderSet();
+  if (v !== 'tv') $('#video').pause();
+}
+document.querySelectorAll('nav.tabs button').forEach((b) => { b.onclick = () => show(b.dataset.v); });
+$('#syncDot').onclick = () => show('set');
+
+function onSynced(keys) {
+  if (keys.includes('playlists')) { Object.keys(cache).forEach((k) => delete cache[k]); }
+  if (keys.some((k) => k === 'playlists' || k.startsWith('hidden_') || k === 'favlists' || k === 'fav_urls' || k.startsWith('recent_') || k.startsWith('gorder_'))) {
+    if (keys.includes('playlists')) openTv(); else if (tv.chans.length) { renderGroups(); renderChans(); }
+  }
+  if (keys.some((k) => k.startsWith('hidden_') && k.includes(':'))) { $('#movies').dataset.done = ''; $('#series').dataset.done = ''; }
+  if ($('#set').classList.contains('on')) renderSet();
+}
+
+async function start() {
+  const url = new URL(location.href);
+  const k = normCode(url.searchParams.get('k'));
+  if (k && k !== S.code) {
+    try { await S.join(k); } catch (e) { toast(e.message, 5000); }
+    history.replaceState(null, '', location.pathname);
+  }
+  if (!S.code && !LS.get('pt_local', false)) { $('#welcome').classList.remove('hide'); return; }
+  $('#welcome').classList.add('hide');
+  openTv();
+  if (S.code) S.run().catch(() => {});
+  setInterval(() => { if (document.visibilityState === 'visible') S.run().catch(() => {}); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') S.run().catch(() => {}); else { saveVod(true); S.run().catch(() => {}); } });
+}
+$('#wgo').onclick = async () => {
+  const k = normCode($('#wcode').value);
+  if (!k) { $('#wst').textContent = 'Der Code hat die Form PS-XXXX-XXXX-XXXX.'; return; }
+  $('#wst').textContent = 'Wird verbunden …';
+  try { await S.join(k); start(); toast('Verbunden – deine Daten vom Fernseher sind da'); } catch (e) { $('#wst').textContent = e.message; }
+};
+$('#wcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#wgo').click(); });
+$('#wnew').onclick = async (e) => { e.preventDefault(); try { await S.create(); } catch {} start(); show('set'); };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/app/sw.js').catch(() => {});
+start();
+</script>
+</body>
+</html>

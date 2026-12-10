@@ -18,6 +18,7 @@ class App : Application() {
             prev?.uncaughtException(t, e)
         }
         startWatchdog()
+        Sync.install(this)
     }
 
     /** Wächter: merkt, wenn die Bedienung (Hauptablauf) länger als 2 s hängt, und speichert die Stelle */
