@@ -483,7 +483,7 @@ function attach(v, url, opt = {}) {
     hls.on(Hls.Events.ERROR, (_, d) => {
       if (!d.fatal) return;
       // manche Anbieter liefern statt HLS direkt einen TS-Strom
-      if (opt.live && d.type === 'networkError' && /manifest/i.test(d.details || '') && /\.m3u8$/.test(url) && !opt.triedTs) { hls.destroy(); hls = null; if (attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) return; }
+      if (opt.live && d.type === 'networkError' && /\.m3u8$/.test(url) && !opt.triedTs) { hls.destroy(); hls = null; if (attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) return; }
       if (opt.live && d.type === 'mediaError' || /manifestParsingError|manifestIncompatible/i.test(d.details || '')) { hls.destroy(); hls = null; if (!opt.triedTs && attachTs(v, url.replace(/\.m3u8$/, '.ts'), { ...opt, triedTs: true })) return; }
       msg('Sender nicht erreichbar (' + (d.details || d.type) + ')');
     });
