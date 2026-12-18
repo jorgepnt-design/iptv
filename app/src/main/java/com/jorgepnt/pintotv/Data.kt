@@ -348,6 +348,15 @@ class Store(ctx: Context) {
     fun getString(k: String, def: String): String = sp.getString(k, def) ?: def
     fun putString(k: String, v: String) = sp.edit().putString(k, v).apply()
 
+    /** Suchverlauf (neueste zuerst, höchstens 15) */
+    fun searchHistory(): List<String> = try {
+        val a = JSONArray(sp.getString("search_hist", "[]")); (0 until a.length()).map { a.getString(it) }
+    } catch (e: Exception) { emptyList() }
+    private fun saveSearches(l: List<String>) = sp.edit().putString("search_hist", JSONArray(l).toString()).apply()
+    fun addSearch(q: String) { val t = q.trim(); if (t.isEmpty()) return; saveSearches((listOf(t) + searchHistory().filter { !it.equals(t, true) }).take(15)) }
+    fun removeSearch(q: String) = saveSearches(searchHistory().filter { !it.equals(q.trim(), true) })
+    fun clearSearches() = sp.edit().remove("search_hist").apply()
+
     /** Verwaltung: Personen mit eigenen Zugangsdaten */
     fun people(): JSONArray = try { JSONArray(sp.getString("people", "[]")) } catch (e: Exception) { JSONArray() }
     fun savePeople(a: JSONArray) = sp.edit().putString("people", a.toString()).apply()

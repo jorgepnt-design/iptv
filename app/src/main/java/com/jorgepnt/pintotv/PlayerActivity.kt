@@ -840,7 +840,9 @@ class PlayerActivity : Activity() {
             },
             onLongClick = { pos ->
                 val g = groupKeys.getOrNull(pos)
-                if (g == G_RECENT) confirmClearRecents() else if (g != null && g.startsWith(PL)) switchPlaylist()
+                if (g == G_RECENT) confirmClearRecents()
+                else if (g != null && g == searchKey) searchRowMenu()
+                else if (g != null && g.startsWith(PL)) switchPlaylist()
             },
             wrap = true
         )
@@ -2050,19 +2052,82 @@ class PlayerActivity : Activity() {
     }
 
     private fun search() {
+        val dp = resources.displayMetrics.density
         val input = EditText(this).apply {
             hint = "Sendername"
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_SEARCH
         }
-        val dlg = AlertDialog.Builder(this)
+        val hist = store.searchHistory()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
+        box.addView(input)
+        val items = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        var dlg: AlertDialog? = null
+        if (hist.isNotEmpty()) {
+            box.addView(TextView(this).apply {
+                text = "Letzte Suchen  ·  OK = suchen  ·  OK lang drücken = entfernen"
+                setTextColor(android.graphics.Color.parseColor("#8A93A6")); textSize = 13f; setPadding(0, (14 * dp).toInt(), 0, (4 * dp).toInt())
+            })
+            hist.forEach { q ->
+                items.addView(TextView(this).apply {
+                    text = "🕘  $q"; textSize = 17f; setTextColor(android.graphics.Color.WHITE)
+                    setPadding((10 * dp).toInt(), (9 * dp).toInt(), (10 * dp).toInt(), (9 * dp).toInt())
+                    isFocusable = true; isClickable = true
+                    setBackgroundResource(R.drawable.dialog_item_bg)
+                    setOnClickListener { dlg?.dismiss(); runSearch(q) }
+                    setOnLongClickListener { v ->
+                        store.removeSearch(q)
+                        val i = items.indexOfChild(v); items.removeView(v)
+                        (items.getChildAt(i.coerceAtMost(items.childCount - 1)) ?: input).requestFocus()
+                        toast("„$q“ aus dem Suchverlauf entfernt")
+                        true
+                    }
+                })
+            }
+            box.addView(android.widget.ScrollView(this).apply { addView(items) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (260 * dp).toInt()))
+        }
+        val b = AlertDialog.Builder(this)
             .setTitle("Kanal suchen")
-            .setView(input)
+            .setView(box)
             .setPositiveButton("Suchen") { _, _ -> runSearch(input.text.toString()) }
             .setNegativeButton("Abbrechen", null)
-            .create()
-        input.setOnEditorActionListener { _, _, _ -> dlg.dismiss(); runSearch(input.text.toString()); true }
+        if (hist.isNotEmpty()) b.setNeutralButton("Verlauf löschen") { _, _ -> confirmClearSearches() }
+        dlg = b.create()
+        input.setOnEditorActionListener { _, _, _ -> dlg?.dismiss(); runSearch(input.text.toString()); true }
         dlg.show()
+    }
+
+    private fun confirmClearSearches() {
+        val n = store.searchHistory().size
+        if (n == 0) { toast("Suchverlauf ist leer"); return }
+        AlertDialog.Builder(this)
+            .setTitle("Ganzen Suchverlauf löschen?")
+            .setMessage("$n Suchbegriffe werden entfernt.")
+            .setPositiveButton("Löschen") { _, _ -> store.clearSearches(); removeSearchRow(); toast("Suchverlauf gelöscht") }
+            .setNegativeButton("Abbrechen", null).show()
+    }
+
+    /** Zeile „Suche: …“ aus der Gruppenliste nehmen */
+    private fun removeSearchRow() {
+        val key = searchKey ?: return
+        searchKey = null
+        searchResults = emptyList()
+        groupKeys = groupKeys - key
+        if (viewingGroup == key) { viewingGroup = G_ALL; channelAdapter.items = channelsOf(G_ALL) }
+        refreshGroupCounts()
+        if (overlay.visibility == View.VISIBLE) focusGroup()
+    }
+
+    private fun searchRowMenu() {
+        val q = searchKey?.removePrefix("Suche: ") ?: return
+        AlertDialog.Builder(this).setTitle("Suche „$q“")
+            .setItems(arrayOf("🗑 Diesen Suchbegriff entfernen", "🧹 Ganzen Suchverlauf löschen", "🔍 Neue Suche")) { _, w ->
+                when (w) {
+                    0 -> { store.removeSearch(q); removeSearchRow(); toast("„$q“ entfernt") }
+                    1 -> confirmClearSearches()
+                    2 -> search()
+                }
+            }.setNegativeButton("Abbrechen", null).show()
     }
 
     private fun runSearch(q: String) {
@@ -2070,7 +2135,8 @@ class PlayerActivity : Activity() {
         if (query.isEmpty()) return
         searchResults = visible.filter { it.name.lowercase().contains(query) }
         searchKey?.let { old -> groupKeys = groupKeys - old }
-        val key = "Suche: $q"
+        store.addSearch(q)
+        val key = "Suche: ${q.trim()}"
         searchKey = key
         groupKeys = listOf(key) + groupKeys
         viewingGroup = key
