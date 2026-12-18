@@ -80,6 +80,11 @@ class PlayerActivity : Activity() {
     private var viewingGroup = G_ALL
     private var playingGroup = G_ALL
     private var searchResults: List<Channel> = emptyList()
+    /** Suchtreffer aus anderen Playlists: url → Playlist-ID */
+    private var searchOwner: Map<String, String> = emptyMap()
+    /** nach dem Wechsel der Playlist diesen Sender abspielen */
+    private var pendingPlayUrl: String? = null
+    private var searchSrc: Map<String, String> = emptyMap()
     private var searchKey: String? = null
     private var retries = 0
     private var lastBack = 0L
@@ -376,7 +381,7 @@ class PlayerActivity : Activity() {
         if (tsMode) exitTimeshift(restart = false)
         if (current?.url != c.url) previous = current
         current = c
-        zapList = list.ifEmpty { Repo.channels }
+        zapList = (if (searchOwner.isEmpty()) list else list.filter { (searchOwner[it.url] ?: pid) == pid }).ifEmpty { Repo.channels }
         retries = 0
         hideStatus()
         store.setLastUrl(pid, c.url)
@@ -473,6 +478,25 @@ class PlayerActivity : Activity() {
                 }
             }
             buildGroups()
+            val playUrl = pendingPlayUrl; pendingPlayUrl = null
+            if (stay && playUrl != null) {
+                // Suchtreffer aus einer anderen Playlist: Suchergebnis behalten und den Sender starten
+                searchKey?.let { k -> groupKeys = listOf(k) + groupKeys; viewingGroup = k; channelAdapter.sourceOf = searchSrc }
+                if (overlay.visibility != View.VISIBLE) showOverlay()
+                refreshGroupCounts()
+                channelAdapter.items = channelsOf(viewingGroup)
+                Repo.channels.firstOrNull { it.url == playUrl }?.let { ch ->
+                    playingGroup = viewingGroup
+                    play(ch, Repo.channels)
+                    channelAdapter.playingUrl = ch.url
+                    val i = channelAdapter.items.indexOfFirst { it.url == ch.url }
+                    if (i >= 0) focusChannel(i)
+                    toast("Gewechselt zu „${p.name}“")
+                } ?: toast("Sender in „${p.name}“ nicht gefunden")
+                armOverlayTimer()
+                loadEpg(tvForce)
+                return@launch
+            }
             if (stay) {
                 if (overlay.visibility != View.VISIBLE) showOverlay()
                 viewingGroup = viewingGroup.takeIf { samePl && it in groupKeys && !isSpecial(it) } ?: groupKeys.getOrElse(specialCount) { G_ALL }
@@ -853,6 +877,8 @@ class PlayerActivity : Activity() {
         channelAdapter = ChannelAdapter(
             onFocus = { detailChannel = it; showDetails(it) },
             onClick = { c ->
+                val owner = searchOwner[c.url]
+                if (owner != null && owner != playlist?.id) { playFromOtherPlaylist(owner, c); return@ChannelAdapter }
                 val now = android.os.SystemClock.uptimeMillis()
                 // Sperre gegen Doppel-Klicks: Vollbild erst bei einem zweiten, bewussten OK
                 if (c.url == current?.url && now - lastPreviewAt < 600) return@ChannelAdapter
@@ -1740,6 +1766,7 @@ class PlayerActivity : Activity() {
     private fun showGroup(g: String) {
         if (g == viewingGroup && channelAdapter.items.isNotEmpty()) return
         viewingGroup = g
+        channelAdapter.sourceOf = if (g == searchKey) searchSrc else emptyMap()
         channelAdapter.items = channelsOf(g)
         groupAdapter.activePos = groupKeys.indexOf(g)
         channelList.scrollToPosition(0)
@@ -2061,6 +2088,21 @@ class PlayerActivity : Activity() {
         val hist = store.searchHistory()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
         box.addView(input)
+        // wo suchen: alle Playlists oder nur eine
+        val pls = store.playlists()
+        if (pls.size > 1) {
+            val opts = listOf("" to "Alle Playlists") + pls.map { it.id to it.name }
+            var idx = opts.indexOfFirst { it.first == store.getString("search_scope", "") }.coerceAtLeast(0)
+            box.addView(TextView(this).apply {
+                textSize = 16f; setTextColor(android.graphics.Color.WHITE)
+                setPadding((10 * dp).toInt(), (11 * dp).toInt(), (10 * dp).toInt(), (11 * dp).toInt())
+                isFocusable = true; isClickable = true
+                setBackgroundResource(R.drawable.dialog_item_bg)
+                fun show() { text = "🔎 Suchen in:  ${opts[idx].second}   ▸" }
+                show()
+                setOnClickListener { idx = (idx + 1) % opts.size; store.putString("search_scope", opts[idx].first); show() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * dp).toInt() })
+        }
         val items = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         var dlg: AlertDialog? = null
         if (hist.isNotEmpty()) {
@@ -2112,6 +2154,7 @@ class PlayerActivity : Activity() {
         val key = searchKey ?: return
         searchKey = null
         searchResults = emptyList()
+        searchOwner = emptyMap(); searchSrc = emptyMap(); channelAdapter.sourceOf = emptyMap()
         groupKeys = groupKeys - key
         if (viewingGroup == key) { viewingGroup = G_ALL; channelAdapter.items = channelsOf(G_ALL) }
         refreshGroupCounts()
@@ -2130,10 +2173,39 @@ class PlayerActivity : Activity() {
             }.setNegativeButton("Abbrechen", null).show()
     }
 
+    private fun playFromOtherPlaylist(pid: String, c: Channel) {
+        if (store.playlists().none { it.id == pid }) return
+        pendingPlayUrl = c.url
+        store.activeId = pid
+        load(false, stay = true)
+    }
+
     private fun runSearch(q: String) {
         val query = q.trim().lowercase()
         if (query.isEmpty()) return
-        searchResults = visible.filter { it.name.lowercase().contains(query) }
+        val cur = playlist?.id
+        val scope = store.getString("search_scope", "").takeIf { id -> id.isNotEmpty() && store.playlists().any { it.id == id } }
+        val pls = store.playlists().filter { scope == null || it.id == scope }.sortedBy { if (it.id == cur) 0 else 1 }
+        val res = ArrayList<Channel>(); val owner = HashMap<String, String>(); val src = HashMap<String, String>()
+        val missing = ArrayList<String>()
+        val multi = pls.size > 1 || (scope != null && scope != cur)
+        for (p in pls) {
+            val chans = if (p.id == cur) visible else {
+                val l = Repo.loaded(p.id)
+                if (l == null) { missing += p.name; continue }
+                val hid = store.hiddenGroups(p.id)
+                if (hid.isEmpty()) l.channels else l.channels.filter { it.group !in hid }
+            }
+            for (c in chans) if (c.name.lowercase().contains(query) && owner.putIfAbsent(c.url, p.id) == null) {
+                res += c
+                if (multi) src[c.url] = p.name
+            }
+        }
+        if (missing.isNotEmpty()) toast("„${missing.joinToString("“, „")}“ wird noch geladen – dort noch nicht gesucht")
+        searchResults = res
+        searchOwner = owner
+        searchSrc = src
+        channelAdapter.sourceOf = src
         searchKey?.let { old -> groupKeys = groupKeys - old }
         store.addSearch(q)
         val key = "Suche: ${q.trim()}"

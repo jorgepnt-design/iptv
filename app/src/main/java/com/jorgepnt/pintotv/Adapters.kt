@@ -100,6 +100,8 @@ class ChannelAdapter(
             if (same) notifyItemRangeChanged(0, v.size) else notifyDataSetChanged()
         }
     var playingUrl: String? = null
+    /** bei der Suche über mehrere Playlists: aus welcher Playlist der Sender stammt (url → Name) */
+    var sourceOf: Map<String, String> = emptyMap()
     var favorites: Set<String> = emptySet()
     /** Anfangsbuchstaben je Sendername nur einmal berechnen */
     private val initialsCache = HashMap<String, String>()
@@ -132,8 +134,13 @@ class ChannelAdapter(
         }
         val now = System.currentTimeMillis()
         val (cur, _) = Repo.nowNext(c, now)
-        if (cur != null) {
-            h.now.text = "${Fmt.time(cur.start)}  ${cur.title}"
+        val src = sourceOf[c.url]
+        if (src != null && cur == null) {
+            h.now.text = "▶ $src"
+            h.now.visibility = View.VISIBLE
+            h.progress.visibility = View.GONE
+        } else if (cur != null) {
+            h.now.text = (if (src != null) "▶ $src · " else "") + "${Fmt.time(cur.start)}  ${cur.title}"
             h.now.visibility = View.VISIBLE
             h.progress.visibility = View.VISIBLE
             h.progress.progress = Fmt.progress(cur, now)
