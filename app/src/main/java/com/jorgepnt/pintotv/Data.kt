@@ -945,7 +945,36 @@ object Repo {
         return t.filter { it.isLetterOrDigit() }
     }
     /** im Hintergrund aufrufen, wenn Playlists geladen wurden; true = Index hat sich geändert */
-    fun buildLogoIndex(): Boolean {
+    /** Logo-Verzeichnis (aus iptv-org, im Repo als logos.json), wöchentlich aktualisiert */
+    @Volatile private var logoDb: Map<String, String> = emptyMap()
+    private fun loadLogoDb(ctx: Context): Boolean {
+        val f = java.io.File(ctx.filesDir, "logos.json")
+        val old = System.currentTimeMillis() - f.lastModified() > 7L * 24 * 3600 * 1000
+        if (!f.exists() || old) try {
+            val c = java.net.URL("https://raw.githubusercontent.com/jorgepnt-design/iptv/main/logos.json").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 15000; c.readTimeout = 60000
+            val tmp = java.io.File(ctx.filesDir, "logos.json.tmp")
+            c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+            if (tmp.length() > 1000) tmp.renameTo(f) else tmp.delete()
+        } catch (_: Exception) { }
+        if (!f.exists() || logoDb.isNotEmpty() && !old) return false
+        return try {
+            val m = HashMap<String, String>(80000)
+            android.util.JsonReader(f.bufferedReader()).use { r ->
+                r.beginObject()
+                while (r.hasNext()) { val k = r.nextName(); val v = r.nextString(); m[k] = if (v.startsWith("~")) "https://i.imgur.com/" + v.substring(1) else v }
+                r.endObject()
+            }
+            logoDb = m; logoCache.clear(); true
+        } catch (_: Throwable) { false }
+    }
+
+    fun buildLogoIndex(ctx: Context): Boolean {
+        val dbChanged = loadLogoDb(ctx)
+        return buildOtherLogos() || dbChanged
+    }
+
+    private fun buildOtherLogos(): Boolean {
         val lists = listOfNotNull(activeLoaded) + others.values.toList()
         val sig = lists.sumOf { it.channels.size } + lists.size * 1_000_003
         if (sig == logoSig) return false
@@ -957,12 +986,23 @@ object Repo {
             if (k.length >= 3) m.putIfAbsent(k, lg)
         }
         logoIdx = m; logoSig = sig
+        logoCache.clear()
         return true
     }
+    private val logoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
     fun logoOf(c: Channel): String? {
         val lg = c.logo
-        if (lg.isNullOrBlank() || !badLogo(lg)) return lg
-        return logoIdx[logoKey(c.name)] ?: lg
+        if (!lg.isNullOrBlank() && !badLogo(lg)) return lg
+        if (logoDb.isEmpty() && logoIdx.isEmpty()) return lg
+        logoCache[c.url]?.let { return it.ifEmpty { lg } }
+        val k = logoKey(c.name)
+        var cc = Countries.code(c.name)
+        if (cc == "?" || cc == "XXX") cc = Countries.code(c.group)
+        val k2 = k.trimEnd { it.isDigit() }
+        val found = (if (cc != "?" && cc != "XXX") logoDb["$cc|$k"] ?: logoDb["$cc|$k2"] else null)
+            ?: logoDb["*|$k"] ?: logoIdx[k] ?: (if (k2.length >= 4) logoDb["*|$k2"] ?: logoIdx[k2] else null)
+        logoCache[c.url] = found ?: ""
+        return found ?: lg
     }
 
     /** Gruppennamen einer Playlist (geladen oder aus der gespeicherten Senderliste) */

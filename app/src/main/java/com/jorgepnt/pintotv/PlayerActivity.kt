@@ -595,7 +595,7 @@ class PlayerActivity : Activity() {
             }
             // gequetschte Logos durch die desselben Senders aus anderen Playlists ersetzen
             try {
-                val changed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Bg.run { Repo.buildLogoIndex() } }
+                val changed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Bg.run { Repo.buildLogoIndex(this@PlayerActivity) } }
                 if (changed) channelList.post { try { channelAdapter.notifyItemRangeChanged(0, channelAdapter.itemCount) } catch (_: Exception) { } }
             } catch (_: Throwable) { }
             for (p in pls) for (series in listOf(false, true)) {
