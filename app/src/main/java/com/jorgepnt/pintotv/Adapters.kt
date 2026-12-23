@@ -128,7 +128,8 @@ class ChannelAdapter(
         h.initials.visibility = View.VISIBLE
         h.logo.setImageDrawable(null)
         h.itemView.scaleX = if (h.itemView.isFocused) 1.035f else 1f; h.itemView.scaleY = h.itemView.scaleX
-        if (!c.logo.isNullOrBlank()) h.logo.load(c.logo) {
+        val logoUrl = Repo.logoOf(c)
+        if (!logoUrl.isNullOrBlank()) h.logo.load(logoUrl) {
             crossfade(false); size(160, 100)
             listener(onSuccess = { _, _ -> h.initials.visibility = View.INVISIBLE })
         }

@@ -593,6 +593,11 @@ class PlayerActivity : Activity() {
                     try { show("${p.name}: TV-Programm …"); Repo.prefetchEpg(this@PlayerActivity, l, force && updTv) } catch (_: Throwable) { System.gc() }
                 } catch (e: Throwable) { failed.add(p.name) }
             }
+            // gequetschte Logos durch die desselben Senders aus anderen Playlists ersetzen
+            try {
+                val changed = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Bg.run { Repo.buildLogoIndex() } }
+                if (changed) channelList.post { try { channelAdapter.notifyItemRangeChanged(0, channelAdapter.itemCount) } catch (_: Exception) { } }
+            } catch (_: Throwable) { }
             for (p in pls) for (series in listOf(false, true)) {
                 if (force && !(if (series) updS else updM)) continue   // nicht gewählt
                 try {
@@ -1974,7 +1979,7 @@ class PlayerActivity : Activity() {
         val (cur, next) = Repo.nowNext(c)
         findViewById<TextView>(R.id.detailChannel).text = "${c.number}  ${c.name}"
         findViewById<ImageView>(R.id.detailLogo).let { iv ->
-            if (c.logo.isNullOrBlank()) { iv.visibility = View.GONE } else { iv.visibility = View.VISIBLE; iv.load(c.logo) { crossfade(false) } }
+            if (c.logo.isNullOrBlank()) { iv.visibility = View.GONE } else { iv.visibility = View.VISIBLE; iv.load(Repo.logoOf(c)) { crossfade(false) } }
         }
         findViewById<TextView>(R.id.detailTitle).apply {
             // ohne Programm: klein und grau statt groß
@@ -2228,7 +2233,7 @@ class PlayerActivity : Activity() {
         val now = System.currentTimeMillis()
         val (cur, next) = Repo.nowNext(c, now)
         findViewById<TextView>(R.id.bannerNumber).text = c.number.toString()
-        findViewById<ImageView>(R.id.bannerLogo).load(c.logo)
+        findViewById<ImageView>(R.id.bannerLogo).load(Repo.logoOf(c))
         findViewById<TextView>(R.id.bannerName).text = c.name
         findViewById<TextView>(R.id.bannerGroup).text = Countries.pretty(c.group)
         // kleine Hinweise: Qualität, Favorit, Aufnahme

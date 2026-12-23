@@ -930,6 +930,41 @@ object Repo {
     /** schon geladene Playlist (aktiv oder vorgeladen) */
     fun loaded(pid: String): Loaded? = if (pid == playlistId) activeLoaded else others[pid]
 
+    // ---------- bessere Logos ----------
+    // Manche Anbieter (Stalker-Portale) liefern Logos, die in ein Quadrat gequetscht sind.
+    // Dann nehmen wir – wenn vorhanden – das Logo desselben Senders aus einer anderen Playlist.
+    @Volatile private var logoIdx: Map<String, String> = emptyMap()
+    private var logoSig = -1
+    private val logoNoise = Regex("\\b(uhd|fhd|hd|sd|4k|8k|hevc|h265|h264|raw|backup|bk|50fps|60fps|multi|alt|vip|live|event)\\b")
+    private fun badLogo(u: String) = u.contains("stalker_portal", true)
+    fun logoKey(name: String): String {
+        var t = Countries.bare(name).lowercase()
+        t = t.replace("+", " plus ")
+        t = t.filter { it.code < 0x1D00 || it.code > 0x1DBF }   // hochgestellte Zeichen wie ᴴᴰ ᴿᴬᵂ
+        t = logoNoise.replace(t, " ")
+        return t.filter { it.isLetterOrDigit() }
+    }
+    /** im Hintergrund aufrufen, wenn Playlists geladen wurden; true = Index hat sich geändert */
+    fun buildLogoIndex(): Boolean {
+        val lists = listOfNotNull(activeLoaded) + others.values.toList()
+        val sig = lists.sumOf { it.channels.size } + lists.size * 1_000_003
+        if (sig == logoSig) return false
+        val m = HashMap<String, String>()
+        for (l in lists) for (c in l.channels) {
+            val lg = c.logo
+            if (lg.isNullOrBlank() || badLogo(lg)) continue
+            val k = logoKey(c.name)
+            if (k.length >= 3) m.putIfAbsent(k, lg)
+        }
+        logoIdx = m; logoSig = sig
+        return true
+    }
+    fun logoOf(c: Channel): String? {
+        val lg = c.logo
+        if (lg.isNullOrBlank() || !badLogo(lg)) return lg
+        return logoIdx[logoKey(c.name)] ?: lg
+    }
+
     /** Gruppennamen einer Playlist (geladen oder aus der gespeicherten Senderliste) */
     fun groupsOf(ctx: Context, pid: String): List<String> {
         loaded(pid)?.let { return it.groups }
