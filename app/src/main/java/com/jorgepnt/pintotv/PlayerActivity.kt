@@ -1979,7 +1979,7 @@ class PlayerActivity : Activity() {
         findViewById<TextView>(R.id.detailTitle).apply {
             // ohne Programm: klein und grau statt groß
             text = cur?.title ?: "Keine Programminformationen"
-            textSize = if (cur != null) 22f else 15f
+            textSize = if (cur != null) 16f else 13f
             setTextColor(androidx.core.content.ContextCompat.getColor(this@PlayerActivity, if (cur != null) R.color.text else R.color.text3))
             setTypeface(typeface, if (cur != null) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
